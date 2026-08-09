@@ -3,6 +3,74 @@
 Notable changes to the plugins in this marketplace. Dates are release dates;
 versions follow the plugin's own `plugin.json`.
 
+## book2anki 3.0.0 — 2026-08-09
+
+Found by running the plugin end to end over a real book, profile through to a
+built `.apkg`. Every defect below produced a plausible wrong answer rather than
+an error, which is why none had been noticed.
+
+### Changed
+
+- **Transcription is General American throughout.** `ipa.py` had been mixing
+  British vowels (`OW -> əʊ`, `IY -> iː`) with rhotic American ones
+  (`ER -> ɜr`), which is not a transcription of any accent. CMUdict is an
+  American dictionary, so American is the reading that needs no vowel
+  re-derived. Every card carrying a long or r-coloured vowel changes.
+- **A preface no longer takes a chapter number**, so books with one renumber.
+  A `state.log` written before this release refers to the old numbering; re-run
+  `analyse`.
+- `[phrasal] level` is new, defaulting to C1. Phrasal verbs used to be C1 with
+  no way to say otherwise, and because `[cloze] levels` reads the level, every
+  phrasal also earned a gap card.
+
+### Fixed
+
+- **`MATTER_TERMS` had no `preface`** — it has `foreword`, `author's note` and
+  `praise` — while `split_matter`'s own docstring names the preface as the case
+  it exists for. The preface took chapter 1 and everything shifted. Numbered
+  chapters hid it, because `display_number` re-reads the number from the label;
+  a book with *named* chapters would have had every card off by one with nothing
+  on the card to show it.
+- **`select` measured quote availability against the whole book** while the
+  build may only quote the chapter of first appearance — `fill_quotes.pick`'s
+  hints break ties, they do not restrict. The vetting file said one word had no
+  usable quote where `process` then found nine. The error is largest on a first
+  batch drawn from a short opening chapter, which is the first sitting a new
+  reader ever does.
+- **A plain hyphen cost 57 of 92 cards their register chip.** `build_apkg` split
+  the Register field on an em dash or `--` only. Three independent writers on
+  one book produced a mix of all three separators, so the standard asking for
+  ` — ` is not something a writer reliably delivers; the dash is now forgiven
+  and the four verdict words are still what is checked.
+- **Stress was placed without asking whether the result can begin a syllable.**
+  Walking back over every consonant gave `/wɪˈðdrɔəl/` and `/vɑləˈntɪr/`, onsets
+  English does not have. Only clusters permitted word-initially are pulled
+  across now.
+- **R-coloured vowels were one symbol and had to be two.** In `exploration` the
+  `/r/` is the onset of the stressed syllable and could not join it, giving
+  `/ɛksplərˈeɪʃən/`.
+- **CMUdict's trailing `0` means "unstressed", not "reduced".** `AA0`, `AE0`,
+  `EH0`, `AO0`, `OW0` and `UH0` were all mapped to schwa, which is what turned
+  `audacity` into `/əˈdæsəti/`. Only `AH0` is CMUdict's schwa.
+- **`--preview` raised `KeyError: 'Book_Ref'`** on any deck whose cards omit the
+  optional `ref` field: `preview.py` admits three ways into the block and then
+  assumes the third. It failed *after* writing the `.apkg`, so the artefact was
+  there and the command still exited non-zero.
+
+### Added
+
+- **`doctor` compares the two places every default is declared** — `DEFAULTS` in
+  `analyse.py` and `templates/book.toml` — because nothing did, and a default
+  that disagrees with its own template only ever surfaces as a result no one can
+  explain. Options the template ships commented out count as documented. It
+  found `quotes.look_ahead` documented but undeclared on its first run.
+- The vetting file marks every phrasal verb `level-assumed`. No bundled wordlist
+  carries phrasal verbs, so their level is neither looked up nor estimated, and
+  it was the only level in the file that looked confirmed.
+- `select --emit` reports how many words carry a level no wordlist confirms, and
+  counts words with no quote *in their own chapter*. It used to print the flag
+  count beside a file that annotates sixteen lines and say `7`.
+
 ## book2anki 2.1.1 — 2026-08-09
 
 ### Fixed
