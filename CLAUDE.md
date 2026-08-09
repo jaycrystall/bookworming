@@ -7,17 +7,9 @@ plugin: `book2anki`. There is no app to run. The deliverable is markdown
 (commands, skills, steps, reference) plus a set of Python scripts that the skill
 drives.
 
-**There is a test suite. Run it.**
-
-```bash
-cd plugins/book2anki && python3 -m unittest discover -s tests -t tests
-```
-
-66 tests in `plugins/book2anki/tests`, stdlib-only so they run without the
-virtualenv. CI runs them on Python 3.11–3.14, twice over — once with no optional
-dependency present and once with genanki installed, so a test that quietly skips
-itself when a package is missing is caught. README makes them the first step of
-cutting a release.
+**There is a test suite** — 66 tests, stdlib-only, so they run without the
+virtualenv. See *Before you ship* below; it is the first thing on this page for a
+reason.
 
 ```
 .claude-plugin/marketplace.json    marketplace manifest — lists plugins + versions
@@ -25,24 +17,66 @@ plugins/book2anki/
 ├── .claude-plugin/plugin.json     plugin manifest
 ├── commands/*.md                  slash commands — deliberately thin
 ├── skills/book2anki/
-│   ├── SKILL.md                   workflow + the three hard rules
+│   ├── SKILL.md                   workflow + the four rules
 │   ├── steps/*.md                 one file per pipeline step
 │   └── reference/*.md             card spec, writing standards, pipeline contracts
 ├── scripts/*.py                   the pipeline (~3.2k lines)
 ├── scripts/data/                  bundled CEFR wordlists (CC BY-SA 4.0, see NOTICE)
 ├── templates/                     book.toml, example card module
+├── tests/                         66 unit tests — run them, see below
 └── bin/b2a                        interpreter shim
+dev/                               not shipped: chapter-detection baseline, work logs
+.github/workflows/tests.yml        the suite on 3.11-3.14, with and without genanki
 ```
 
-## Validating and releasing
+## Before you ship
+
+Copy-pasteable, in order. Nothing here is optional, and none of it takes longer
+than it takes to read.
+
+**Any change under `plugins/`:**
+
+```bash
+cd plugins/book2anki && python3 -m unittest discover -s tests -t tests
+```
+
+Stdlib-only, so a bare `python3` works — but read the tail: **5 tests skip when
+genanki is absent** and the run still says `OK`. Use the interpreter that has it
+before you claim the suite is green. This is why CI runs the matrix twice.
+
+**After touching `scripts/book_source.py`** — chapter detection is the one thing
+with a real regression baseline:
+
+```bash
+python3 plugins/book2anki/scripts/check.py <shelf> --expect dev/expected.tsv
+```
+
+Non-zero when a pinned book's method, unit count or median length moves. Without
+`--expect` it only reports suspicious splits and tells you nothing about
+regression. `dev/expected.tsv` is untracked and pins one person's shelf, so on
+another machine expect "not scanned" for every entry — say so rather than
+reporting a clean run.
+
+**Cutting a release**, on top of the above:
 
 ```bash
 claude plugin validate .
+claude plugin tag plugins/<name> --push       # refuses on a dirty tree
 ```
 
-`version` is declared in **two** places — `plugins/book2anki/.claude-plugin/plugin.json`
-and the entry in `.claude-plugin/marketplace.json`. Claude Code reads `plugin.json`
-first, so bump both together or users keep the cached copy.
+- the CHANGELOG entry goes in the **same commit** as the version bump, never
+  afterwards — see README for why, and note that the recovery is a force-pushed
+  tag
+- `version` is declared in **two** places, `plugins/book2anki/.claude-plugin/plugin.json`
+  and the entry in `.claude-plugin/marketplace.json`. Claude Code reads
+  `plugin.json` first, so bump both together or users keep the cached copy
+- decide the version once, against the finished diff — README's table says what
+  counts as major, and the third row is the one that needs care
+
+**Do not take this file's word for what does not exist.** Everything above is
+here because a claim in this file that something was absent turned out to be
+false, and the check it disabled went unrun through a whole release. `ls` is
+cheap; a rules file is only as fresh as its last edit.
 
 ## Conventions that matter here
 
@@ -110,10 +144,10 @@ not read as a missing dependency:
 `book.toml`, then `$VIRTUAL_ENV`, then itself.
 
 `scripts/check.py <dir-of-epubs>` complements the unit tests where they cannot
-reach: it runs chapter detection over a shelf of real books and reports
-suspicious splits and close calls. Run it after touching `book_source.py`, and
-note that it is only ever as good as the shelf you point it at — a one-book shelf
-tells you the book in front of you still parses and nothing about regression.
+reach: chapter detection is judged against real books, not fixtures. It is only
+ever as good as the shelf you point it at. The invocation that gives a regression
+signal — with `--expect` — is in *Before you ship*; `dev/README.md` explains the
+baseline.
 
 ## Known doc drift
 
