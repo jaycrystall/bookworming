@@ -5,11 +5,24 @@ description: Build an English-Russian Anki vocabulary deck from a book the user 
 
 # book2anki
 
-Turns an English book into a vocabulary deck with Russian translations, aimed
-at one thing: **reading that book without a dictionary.** Ordered by the chapter
+Turns an English book into a vocabulary deck with Russian translations, built
+for **reading that book without a dictionary.** Ordered by the chapter
 a word first appears in, so a slice studied is a chapter unlocked. The language
 pair is fixed — it is in the field names, the card templates and the script
 check, not in the config.
+
+Two goals, and the card serves both. **Recognition** is what the review schedule
+drills: word, definition, translation, the sentence from the book. **Reference**
+is everything below it — collocations, word family, synonyms with their
+distinctions, antonyms, false friends, register — folded into DETAILS and
+reached deliberately, when you meet the word again outside the book and want to
+know whether you may use it yourself.
+
+The reference layer is not on a schedule and nothing unfolds it for you. Anki
+templates cannot see the scheduler — there is no interval to test — so any
+automatic reveal would have to be driven by a tag you maintain by hand, and the
+pipeline does not touch your collection. Search for the word in the browser when
+you want it.
 
 ## Three rules
 

@@ -266,6 +266,12 @@ IN THE WILD folded away by default so routine reviews stay short:
 └──────────────────────────────────────────────────────────┘
 ```
 
+DETAILS stays folded and nothing opens it on a schedule. That is deliberate:
+Anki exposes no scheduling state to a card template, so "reveal once the word is
+mature" would mean a tag you add by hand in the browser, and this plugin never
+touches your collection. The reference layer is a lookup surface — reach it from
+the card browser when the word turns up somewhere that is not the book.
+
 Opening DETAILS reveals the reference material:
 
 ```
