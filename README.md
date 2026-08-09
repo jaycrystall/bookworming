@@ -22,6 +22,13 @@ build time rather than stored in the deck source.
 See the [plugin README](plugins/book2anki/README.md) for installation, the
 nine commands, and what the cards look like.
 
+## Where this is going
+
+[ROADMAP.md](ROADMAP.md) — what is planned, and what is knowingly wrong with the
+current release. Four directions: a page for browsing and choosing words,
+configurable cards, any translation language, and any source language. The order
+is deliberate; two of them change the Anki note type.
+
 ## Licence
 
 Plugin code is MIT — see [LICENSE](LICENSE). book2anki bundles CEFR wordlists
