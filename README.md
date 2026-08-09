@@ -1,14 +1,15 @@
-# jaycrystall-plugins
+# Bookworming
 
-A Claude Code plugin marketplace.
+A Claude Code plugin marketplace for reading a book and learning its language at
+the same time.
 
 ```
-/plugin marketplace add jaycrystall/claude-plugins
+/plugin marketplace add jaycrystall/bookworming
 ```
 
 ## Plugins
 
-### [book2anki](plugins/book2anki) — `/plugin install book2anki@jaycrystall-plugins`
+### [book2anki](plugins/book2anki) — `/plugin install book2anki@bookworming`
 
 Turns a book you are reading into a graded Anki vocabulary deck, for English
 source text with Russian translations. Profiles the EPUB against CEFR

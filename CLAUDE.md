@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-A Claude Code **plugin marketplace** (`jaycrystall-plugins`), currently shipping one
+A Claude Code **plugin marketplace** (`bookworming`), currently shipping one
 plugin: `book2anki`. There is no app to run and no test suite. The deliverable is
 markdown (commands, skills, steps, reference) plus a set of Python scripts that the
 skill drives.

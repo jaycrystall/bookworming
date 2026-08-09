@@ -55,8 +55,8 @@ the cards in a browser before importing anything.
 ## Install
 
 ```
-/plugin marketplace add jaycrystall/claude-plugins
-/plugin install book2anki@jaycrystall-plugins
+/plugin marketplace add jaycrystall/bookworming
+/plugin install book2anki@bookworming
 ```
 
 Python 3.11 or newer — `tomllib` is stdlib from 3.11.

@@ -1,5 +1,5 @@
 {
-  "name": "jaycrystall-plugins",
+  "name": "bookworming",
   "owner": {
     "name": "Jenya Moskalev",
     "url": "https://github.com/jaycrystall"
@@ -17,8 +17,8 @@
         "name": "Jenya Moskalev",
         "url": "https://github.com/jaycrystall"
       },
-      "homepage": "https://github.com/jaycrystall/claude-plugins",
-      "repository": "https://github.com/jaycrystall/claude-plugins",
+      "homepage": "https://github.com/jaycrystall/bookworming",
+      "repository": "https://github.com/jaycrystall/bookworming",
       "license": "MIT",
       "category": "productivity",
       "keywords": [
