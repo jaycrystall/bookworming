@@ -590,9 +590,41 @@ mybook/
 ├── gen/ch03/slice-01.words       a slice, with metadata
 ├── gen/ch03/slice-01.quotes.json its quotes, picked in advance
 ├── gen/ch03/slice-01.txt         what the card writer wrote
+├── verify/pending.cards          cards sent for checking, shown cold
+├── verify/pending.keys.json      which text was sent — do not delete
 ├── cards/ch03/slice-01.py        generated from it
+├── gen/ch03/slice-01.verdicts.json  what the checker said, per card version
 └── out/                          the .apkg and previews
 ```
+
+---
+
+## Development
+
+```bash
+cd plugins/book2anki
+python3 -m unittest discover -s tests -t tests -v
+```
+
+The `-t tests` matters: the tests import their helper as a bare `_util`, so the
+top-level directory has to be `tests/` or discovery fails to import any of them.
+
+Everything the suite needs is in the standard library. On an interpreter without
+`genanki` a handful of cases report as **skipped**, naming the missing package —
+that is correct rather than a failure, and the totals stay the same either way,
+so a suite that quietly shrinks means something is wrong.
+
+What it covers, and why those and not others:
+
+- **`book_source.py` is not covered by unit tests.** Its behaviour is pinned by
+  a golden file instead — see `check.py --expect` — because what matters is how
+  it splits real books, and a synthetic EPUB only ever has the structure whoever
+  wrote it was already thinking about.
+- **The verdict binding is covered from both sides.** That `--emit` writes the
+  companion file `--accept` reads is pinned separately from what `--accept` does
+  with it; testing only the second half leaves the first free to drift.
+- **The documentation is covered where it states a fact the code can contradict**
+  — the shipped defaults, the language pair, the command count.
 
 ---
 

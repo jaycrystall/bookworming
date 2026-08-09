@@ -26,12 +26,21 @@ Plugin code is MIT — see [LICENSE](LICENSE). book2anki bundles CEFR wordlists
 under CC BY-SA 4.0 which keep their own terms; see
 [plugins/book2anki/NOTICE](plugins/book2anki/NOTICE).
 
+## Development
+
+```
+cd plugins/book2anki && python3 -m unittest discover -s tests -t tests -v
+claude plugin validate .
+```
+
+The `-t tests` is required — the tests import their helper as a bare `_util`.
+Standard library only; on an interpreter without `genanki` a few cases skip and
+say which package is missing, which is correct rather than a failure. See the
+[plugin README](plugins/book2anki/README.md#development) for what is covered and
+what is deliberately left to a golden file instead.
+
 ## Releasing
 
 `version` is declared in both `plugin.json` and the marketplace entry. Claude
 Code reads `plugin.json` first, so bump both together on every release or users
 keep the cached copy.
-
-```
-claude plugin validate .
-```

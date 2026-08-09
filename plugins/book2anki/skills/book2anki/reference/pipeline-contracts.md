@@ -28,6 +28,7 @@ happen.
 | `<slice>.txt` | the card writer | the compact card format, see `cards_from_text.py` |
 | `cards/<ch>/slice-NN.py` | cards_from_text | `CARDS: list[dict]`, generated, never hand-edited |
 | `verify/pending.cards` | verify | one cold card block per word |
+| `verify/pending.keys.json` | verify | `{word: card_hash}` at emit time. **Not shown to the checker**, and not scratch: `--accept` needs it to tell a verdict about the text that was checked from one about text edited since. Deleting it makes every pending verdict skip |
 | `verify/pending.verdicts` | the checker | `= word`, then `ok` or `<severity>  <claim>` |
 | `gen/<ch>/slice-NN.verdicts.json` | verify | `{card_hash: {word, findings[], override}}` |
 | `out/<prefix>.apkg` | build_deck | the deck |
@@ -61,7 +62,7 @@ They are not a judgement, they are the range that was asked for; widening
 | `process.py` | state.log, profile.json, epub | gen/ tree, plan.tsv | stdlib |
 | `plan.py` | plan.tsv | claimed rows, plan.md | stdlib |
 | `cards_from_text.py` | `<slice>.txt`, profile.json | cards module | stdlib |
-| `verify.py` | cards/, verdict store | pending.cards / verdict files | stdlib |
+| `verify.py` | cards/, verdict store | pending.cards + pending.keys.json / verdict files | stdlib |
 | `build_deck.py` | cards/, epub, book.toml | .apkg, previews | genanki |
 | `check.py` | a directory of epubs | a report | stdlib |
 | `book_source.py` | epub | `Unit(index, label, text, group)` | stdlib |

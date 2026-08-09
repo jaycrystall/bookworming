@@ -24,7 +24,21 @@ words and run `--accept` again; nothing else needs redoing.
 | `--override <word> --reason "..."` | record why a `factual` finding is wrong and let the build proceed. Only clears a blocking finding for the card's **current** text — editing the card afterwards drops the override, since it is stored under the same hash as the verdict it excuses |
 
 `--status` is also what `build` and `doctor` point you at when a card is
-blocking: `verify.py --config book.toml --status`.
+blocking: `verify.py --config book.toml --status`. It always exits 0, even with
+cards blocking — read its output rather than its exit code. The commands that
+fail on a block are `build` and `doctor`, so those are the ones a script or a
+hook should gate on.
+
+`verify/pending.keys.json` records which text was sent for checking. It is not
+scratch: without it `--accept` cannot tell a verdict about the text the checker
+read from one about text edited since, and every pending verdict is skipped
+rather than guessed onto whatever is current. Leave it alone until the batch is
+accepted, and re-emit if it is lost.
+
+Verdict files only grow. A record keyed on a superseded version of a card is
+never pruned, so a heavily-edited book accumulates dead entries in
+`gen/<ch>/slice-NN.verdicts.json`. They are harmless — nothing reads a hash no
+card has any more — but the files are not as small as they look.
 
 ## What you are doing
 

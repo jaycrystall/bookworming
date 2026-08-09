@@ -101,3 +101,12 @@ It holds no list of publishers, imprints or watermarks, and must not acquire
 one: such a list is only ever as long as the sample it came from. When a book
 behaves oddly the fix is a rule about the shape of books, or an honest report
 that something is uncertain — never a string matching one file.
+
+**It cannot tell a real verification from a rubber stamp.** Nothing
+distinguishes a verdicts file written after reading every card from `= word` /
+`ok` repeated forty times: `--accept` records both identically, and afterwards
+`--status` and `doctor` will each say every card is checked. Verification raises
+the cost of shipping a false card; it does not make it impossible, and the deck
+still teaches words its reader cannot check. So do not report "verified" as
+though it settled the question — report what the checker actually said, and if
+it said nothing about anything, say that instead.
