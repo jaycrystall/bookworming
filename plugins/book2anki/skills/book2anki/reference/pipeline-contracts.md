@@ -19,7 +19,7 @@ happen.
 | `profile.json` | analyse | `{book, author, tokens, chapters, method, notes, matter, units[], pool[]}` |
 | `profile.md` | analyse | the readable report |
 | `state.log` | select, generate | append-only TSV, see below |
-| `vet/<level>/batch-NN.words` | select | one word per line, leading `+`/`-`, metadata in columns, notes after `#` |
+| `batches/NN.words` | select | one word per line, leading `+`/`-`, metadata in columns, notes after `#` |
 | `batches/NN.approved` | select | TSV `word, pos, level, n, first` |
 | `gen/<ch>/slice-NN.words` | process | one word per line with metadata; no marks |
 | `gen/<ch>/slice-NN.quotes.json` | process | `{word: [marked sentence, …]}` |

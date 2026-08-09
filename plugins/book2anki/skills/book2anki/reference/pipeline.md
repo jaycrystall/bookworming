@@ -34,15 +34,16 @@ Anything wrongly dropped is rescued with `keep_words` in the config.
 ## select.py
 
 ```bash
-python3 scripts/select.py --config book.toml --emit 300
+python3 scripts/select.py --config book.toml --emit 100
 python3 scripts/select.py --config book.toml --accept batches/01.words
 ```
 
-`--emit` subtracts words already written (read from `cards/*.py`) and words
-already rejected (`known.words`) from the pool, sorts by first appearance, runs
-a quote-availability check, and writes an editable file. `--accept` reads it
-back: `+` lines are approved, `-` lines and deleted lines go to `known.words`
-permanently.
+`--emit` subtracts three things from the pool, all read from `state.log`: words
+that already have a card, words already offered, and words already struck. It
+then sorts by first appearance, checks a usable quote exists, and writes an
+editable file to `batches/NN.words`. `--accept` reads it back: `+` lines are
+approved, `-` lines and deleted lines are struck — each recorded in `state.log`
+with the batch and the reason, so `state.py --unstrike <word>` puts one back.
 
 The `.orig` copy beside the batch file is how deleted lines are detected. Leave
 it in place until the batch is accepted.
