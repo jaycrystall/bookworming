@@ -149,9 +149,26 @@ class TestPending(unittest.TestCase):
             self.assertEqual(len(verify.pending([c], d)), 1)
 
 
-bd = load("build_deck")
+# build_deck.py loads build_apkg.py, which does `import re, genanki` at module
+# top with no guard (build_apkg.py:11), so an interpreter without genanki cannot
+# import build_deck at all. Only TestGate needs build_deck; every other class in
+# this file is stdlib-only and must keep running regardless. Match the discipline
+# in test_no_stdlib_shadowing.py: skip only on an exact missing-optional-
+# dependency name, and let any other ModuleNotFoundError (e.g. a typo inside
+# build_deck's own imports) surface as a real error rather than a silent skip.
+_OPTIONAL_DEPS = {"genanki", "spacy", "wordfreq", "cmudict"}
+try:
+    bd = load("build_deck")
+    _BD_MISSING = None
+except ModuleNotFoundError as e:
+    if e.name not in _OPTIONAL_DEPS:
+        raise
+    bd = None
+    _BD_MISSING = e.name
 
 
+@unittest.skipIf(bd is None,
+                 f"build_deck needs optional dependency {_BD_MISSING!r}, not installed here")
 class TestGate(unittest.TestCase):
     def test_clean_book_does_not_block(self):
         with tempfile.TemporaryDirectory() as d:
