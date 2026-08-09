@@ -549,7 +549,7 @@ new book.
 
 ```
 book2anki/
-├── commands/          the four slash commands
+├── commands/          the nine slash commands
 ├── skills/book2anki/
 │   ├── SKILL.md       workflow and the four rules
 │   └── reference/     card spec, writing standards, pipeline notes

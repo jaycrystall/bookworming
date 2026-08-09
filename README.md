@@ -10,13 +10,14 @@ A Claude Code plugin marketplace.
 
 ### [book2anki](plugins/book2anki) — `/plugin install book2anki@jaycrystall-plugins`
 
-Turns a book you are reading into a graded Anki vocabulary deck. Profiles the
-EPUB against CEFR wordlists, walks you through vetting the word list, writes
-rich cards, and compiles the `.apkg` — with the book's own quotes pulled from
-your copy at build time rather than stored in the deck source. English source text, Russian translations.
+Turns a book you are reading into a graded Anki vocabulary deck, for English
+source text with Russian translations. Profiles the EPUB against CEFR
+wordlists, walks you through vetting the word list, writes rich cards, and
+compiles the `.apkg` — with the book's own quotes pulled from your copy at
+build time rather than stored in the deck source.
 
-See the [plugin README](plugins/book2anki/README.md) for installation, the four
-commands, and what the cards look like.
+See the [plugin README](plugins/book2anki/README.md) for installation, the
+nine commands, and what the cards look like.
 
 ## Licence
 
