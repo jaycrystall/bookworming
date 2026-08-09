@@ -43,6 +43,53 @@ what is deliberately left to a golden file instead.
 
 ## Releasing
 
-`version` is declared in both `plugin.json` and the marketplace entry. Claude
-Code reads `plugin.json` first, so bump both together on every release or users
-keep the cached copy.
+Each plugin carries its own version; they are not released together. `version`
+is declared in both the plugin's `plugin.json` and its marketplace entry, and
+Claude Code reads `plugin.json` first — so bump the two together or users keep
+the cached copy. A test in the suite fails when they disagree.
+
+### Choosing the number
+
+Semver, read against what a *user of the plugin* experiences rather than against
+any Python signature — nothing here is imported as a library.
+
+| | when |
+|---|---|
+| **patch** | a fix. Behaviour a user was already promised, now actually delivered — including a clearer failure where there was a traceback |
+| **minor** | something a user can now do that they could not: a new command, a new flag, a new block on the card |
+| **major** | anything that changes what an existing book directory produces without its owner asking for it |
+
+The third row is the one that needs care, and it has a genuine exception.
+**Bringing the code into line with behaviour the documentation already described
+is a fix, not a break.** book2anki 2.1.0 changed two shipped defaults —
+`[select] batch` from 300 to 100 and `[quotes] count` from 2 to 1 — and both were
+patches in spirit, because the template had always shipped the documented values
+with their reasoning attached and it was the constants in code that disagreed.
+Had the documented contract been 300, the same edit would have been a major.
+
+Two things in book2anki are more load-bearing than they look, and changing either
+is a major:
+
+- **Anki note fields.** `Definition_EN`, `Translation_RU` and the rest are matched
+  by ordinal when a deck is re-imported. Renaming or reordering one rewrites every
+  existing note in a reader's collection.
+- **The note guid**, `guid_for(tag_prefix, word)`. Note identity is the headword,
+  which is what lets a rebuilt deck update notes instead of duplicating them.
+  Change how it is derived and every reader's review history detaches.
+
+### Cutting a release
+
+```
+cd plugins/book2anki && python3 -m unittest discover -s tests -t tests
+claude plugin validate .
+claude plugin tag plugins/<name> --push
+```
+
+`claude plugin tag` builds a `<name>--v<version>` tag, refuses on a dirty working
+tree, and checks the two declared versions agree before it writes anything. The
+plugin name is in the tag because a bare `v2.1.1` stops being unambiguous the
+moment this marketplace holds a second plugin.
+
+Add the entry to [CHANGELOG.md](CHANGELOG.md) in the same commit as the bump, not
+afterwards — a changelog written from `git log` a week later records what changed
+and loses why.
