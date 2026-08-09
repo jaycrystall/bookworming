@@ -11,6 +11,14 @@ prevents happened for real: a build died on `ModuleNotFoundError: genanki` in th
 middle of the work, after forty cards had been written, because the check that
 existed then covered only what `analyse` needed.
 
+Once a `cards/` directory exists, doctor also reports verification: how many
+cards have no verdict yet (a note, not a blocker — nothing has run the check),
+and how many carry an unresolved `factual` finding for their current text
+(a blocker — `build` refuses to compile while one stands). Verified clean,
+verification prints `ok`; an unresolved finding is the one row here that turns
+the whole report red on its own, because it is the one the build itself will
+also refuse on.
+
 ## Installing what is missing
 
 ```bash

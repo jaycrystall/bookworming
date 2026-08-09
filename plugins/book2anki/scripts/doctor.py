@@ -29,6 +29,14 @@ import argparse, importlib.util, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
+
+def _load(name):
+    sp = importlib.util.spec_from_file_location(name, os.path.join(HERE, name + ".py"))
+    m = importlib.util.module_from_spec(sp); sys.modules.setdefault(name, m)
+    try: sp.loader.exec_module(m)
+    except SystemExit: pass
+    return m
+
 # module -> (pip name, which commands stop working without it)
 DEPS = {
     "spacy":    ("spacy", "analyse"),
@@ -194,6 +202,30 @@ def check_book(rep, root):
         rep.add(OK if not stale else WARN, "cards/",
                 f"{len(mods)} module(s)" + (f", {len(stale)} carry removed fields"
                                             if stale else ""))
+
+    # Verification is the one stage that can stop a build for a reason that is
+    # not a defect in the toolchain, so say where it stands before the build
+    # says it for you.
+    if os.path.isdir(cards):
+        try:
+            vf = _load("verify")
+            ci = _load("cards_io")
+            loaded = ci.load_cards(cards)
+            unver = vf.pending(loaded, root)
+            blocked = [c for c in loaded
+                       if vf.blocking(vf.load_store(
+                           vf.store_path(root, vf.slice_of(c))), c)]
+            if blocked:
+                rep.add(BAD, "verification",
+                        f"{len(blocked)} card(s) block the build — "
+                        f"verify.py --status to see them")
+            elif unver:
+                rep.add(WARN, "verification",
+                        f"{len(unver)} of {len(loaded)} card(s) not yet checked")
+            else:
+                rep.add(OK, "verification", f"all {len(loaded)} card(s) checked")
+        except Exception as e:
+            rep.add(WARN, "verification", f"could not read verdicts: {type(e).__name__}: {e}")
 
 
 def main():
