@@ -1,0 +1,20 @@
+{
+  "name": "book2anki",
+  "version": "2.0.0",
+  "description": "Turn a book you are reading into a graded Anki vocabulary deck: profile the text, vet the word list, write rich cards, build the deck.",
+  "author": {
+    "name": "Jenya Moskalev",
+    "url": "https://github.com/jaycrystall"
+  },
+  "keywords": [
+    "anki",
+    "vocabulary",
+    "language-learning",
+    "epub",
+    "cefr",
+    "spaced-repetition"
+  ],
+  "homepage": "https://github.com/jaycrystall/claude-plugins",
+  "repository": "https://github.com/jaycrystall/claude-plugins",
+  "license": "MIT"
+}

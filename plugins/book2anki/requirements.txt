@@ -1,0 +1,17 @@
+# book2anki. Pinned to a minor version: these are the versions the pipeline was
+# built and measured against, and a floating spacy in particular has already
+# caused trouble on new Python releases.
+#
+#     pip install -r requirements.txt
+#     python -m spacy download en_core_web_sm
+#
+# Python 3.11 or newer — tomllib is stdlib from 3.11.
+
+# analyse: lemmatisation, part of speech, phrasal verbs
+spacy~=3.8.0
+# analyse: frequency bands, and the over-representation test
+wordfreq~=3.1.0
+# analyse: transcription, looked up rather than generated
+cmudict~=1.1.0
+# build: the .apkg writer
+genanki~=0.13.0

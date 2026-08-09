@@ -1,0 +1,16 @@
+book2anki bundles two openly licensed CEFR vocabulary profiles under
+scripts/data/, from the Open Language Profiles project:
+
+  cefrj-vocabulary-profile-1.5.csv
+      CEFR-J Vocabulary Profile, Tono Yukio and the CEFR-J project.
+      Distributed under CC BY-SA 4.0.
+      https://github.com/openlanguageprofiles/olp-en-cefrj
+
+  octanove-vocabulary-profile-c1c2-1.0.csv
+      Octanove Vocabulary Profile C1/C2, Octanove Labs.
+      Distributed under CC BY-SA 4.0.
+      https://github.com/openlanguageprofiles/olp-en-cefrj
+
+These files keep their own licence terms; the MIT licence covering the rest of
+this plugin does not apply to them. If you redistribute them, keep the
+attribution and the share-alike condition.

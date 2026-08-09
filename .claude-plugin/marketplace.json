@@ -1,0 +1,34 @@
+{
+  "name": "jaycrystall-plugins",
+  "owner": {
+    "name": "Jenya Moskalev",
+    "url": "https://github.com/jaycrystall"
+  },
+  "metadata": {
+    "description": "Language-learning and reading tools for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "book2anki",
+      "source": "./plugins/book2anki",
+      "description": "Turn a book you are reading into a graded Anki vocabulary deck: profile the EPUB for CEFR-levelled words, vet the list, write rich cards, compile the .apkg.",
+      "version": "2.0.0",
+      "author": {
+        "name": "Jenya Moskalev",
+        "url": "https://github.com/jaycrystall"
+      },
+      "homepage": "https://github.com/jaycrystall/claude-plugins",
+      "repository": "https://github.com/jaycrystall/claude-plugins",
+      "license": "MIT",
+      "category": "productivity",
+      "keywords": [
+        "anki",
+        "vocabulary",
+        "language-learning",
+        "epub",
+        "cefr",
+        "spaced-repetition"
+      ]
+    }
+  ]
+}

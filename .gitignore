@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# Tooling scratch, not part of the marketplace
+.serena/
+.superpowers/

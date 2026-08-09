@@ -1,0 +1,81 @@
+# book2anki — one of these per book. Paths are relative to this file.
+
+[book]
+# Leave the title empty to take it from the epub's own metadata.
+title  = ""
+epub   = "book.epub"          # your own copy; never committed, never quoted into cards/
+
+[tool]
+# Which python has the packages. Blank means "whatever `python3` resolves to",
+# which is right when a virtualenv is active and wrong the moment it is not.
+# bin/b2a reads this so a forgotten `source .venv/bin/activate` stops looking
+# like a missing dependency.
+# python = "~/Flashcards/.venv/bin/python"
+
+[deck]
+name       = ""                             # blank: use the epub's own title
+gap        = "::Gap"                        # subdeck for the gap cards; "" keeps them together
+tag_prefix = ""                             # blank: derived from the deck name
+unit_word  = "ch."                          # how a unit is named on the card
+
+[source]
+# Chapter structure is discovered, not assumed: heading tags first, then the
+# declared table of contents, then one unit per document. Nothing matches on
+# the word "chapter", so named, Roman-numbered and non-English chapters all
+# work, and a book with no table of contents is fine.
+#
+# method = "headings"      # force one tier: headings | toc | spine | pattern
+min_units      = 3         # fewer than this and a candidate is not believed
+min_unit_words = 250       # guards against a book that uses headings for scene breaks
+matter_words   = "count"   # apparatus pages (contents, copyright, praise) never take a
+                           # chapter number; "count" still counts their words towards the
+                           # pool and flags anything found only there, "skip" ignores them
+#
+# Last resort, for a book whose structure exists only in the running text.
+# Anchor it to a whole line; it is applied case-insensitively in multiline mode.
+# chapter_pattern = "^\\s*(ГЛАВА|CHAPTER)\\s+[IVXLC\\d]+\\s*$"
+
+[select]
+levels          = ["B1", "B2", "C1", "C2"]
+min_occurrences = 2        # a word seen once is rarely worth a card
+order           = "chapter"   # chapter | level | frequency
+batch           = 300         # default size of `select --emit`; card-writing
+                              # batches are much smaller, 30-50 at a time
+
+[filters]
+# Filters never remove a word. They only decide the mark a word arrives with in
+# the vetting file: "+" proposed, "-" pre-struck with the reason on the line.
+# Everything the book contains reaches you, and every judgement is one keystroke
+# to reverse.
+auto_drop_ratio = 300      # pre-strike above this book/modern frequency ratio
+review_ratio    = 25       # flag for a human look above this
+min_length      = 3
+common_cap      = 2000     # a headword this frequent is capped at B2, however
+                           # advanced the sense used in this book
+drop_words = []            # force these to arrive pre-struck (book coinages, e.g. "grok")
+keep_words = []            # force these to arrive proposed
+
+[quotes]
+# The quote is taken from the chapter where the word first appears and never
+# from later, so studying chapter 3 cannot show you a sentence from chapter 30.
+# That is also why count is 1: one chapter rarely holds two usable sentences.
+min_words  = 9             # a flashcard quote wants to be readable at a glance
+max_words  = 26
+count      = 1
+look_ahead = 0             # chapters past first appearance to allow; 0 = spoiler-free
+
+[generate]
+# A slice is one agent call. 30-35 cards is what fits in one reply before the
+# last few thin out; a hundred does not fit at all.
+slice    = 35
+# Slices are independent by construction, so several can run at once. The limit
+# is about staying inside a usage window, not tidiness.
+parallel = 3
+
+[cloze]
+levels = ["C1", "C2"]      # which cards also get a gap card
+tags   = ["trap::"]        # ...plus anything carrying these tags
+
+[phrasal]
+enabled         = true
+min_occurrences = 2
