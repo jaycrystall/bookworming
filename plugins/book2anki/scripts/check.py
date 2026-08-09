@@ -138,12 +138,12 @@ def compare(name, obs, exp):
 def match_expected(seen, exp):
     """Compare every scanned book against the golden file.
 
-    `expected.tsv` is a curated corpus, not a mirror of the shelf: most books
-    a run scans are expected to have no entry in it at all. That case
-    (`unpinned`) is therefore summarised once, the same shape as `missing`
-    below it, rather than reported per book — a hundred cleanly-splitting
-    books scanned against a 28-book corpus should not bury the one line that
-    matters (drift, or none) under a hundred "not in expected.tsv" lines.
+    A golden file is worth curating rather than filling, so most books a run
+    scans are expected to have no entry in it at all. That case (`unpinned`)
+    is therefore summarised once, the same shape as `missing` below it, rather
+    than reported per book — a hundred cleanly-splitting books scanned against
+    a couple of dozen recorded ones should not bury the one line that matters
+    (drift, or none) under a hundred "not pinned" lines.
 
     Returns (drifted, unpinned, missing):
       drifted  — [(title, [drift descriptions])] for books whose numbers moved

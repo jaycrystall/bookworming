@@ -120,7 +120,7 @@ separate times.
 | `/book2anki:create` | one slice | the expensive step, in its own context |
 | `/book2anki:verify` | before every build | one pass per card, ever — verdicts are cached |
 | `/book2anki:build` | constantly | seconds |
-| `/book2anki:check` | any time | seconds — audits detection over a whole shelf; `--expect expected.tsv` checks a curated regression corpus for drift |
+| `/book2anki:check` | any time | seconds — audits detection over a whole shelf; `--write-expect` records what it found, `--expect` compares a later run and fails on drift |
 
 ### analyse
 

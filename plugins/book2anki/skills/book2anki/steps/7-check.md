@@ -11,19 +11,27 @@ publisher or shop.
 
 | flag | effect |
 |---|---|
-| `--expect expected.tsv` | compare this run against the committed regression corpus; exits non-zero on drift |
-| `--write-expect expected.tsv` | write the current numbers as the new golden file |
+| `--write-expect <file>` | record what this run found — method, unit count, median length per book |
+| `--expect <file>` | compare this run against a file written earlier; exits non-zero on drift |
 
-`expected.tsv` is a curated 28-book corpus, not a mirror of whatever shelf you
-point `check.py` at — it keeps only books that stress the scorer (a suspicious
-split, a close call, a structural extreme) or cover a detection method no other
-entry does. A book your run scans that has no row in `expected.tsv` is
-*unpinned*, not untested — that is the ordinary case and is reported as one
-summary line, not one per book. Run `--expect` after touching `book_source.py`.
+The plugin ships no such file, and could not usefully ship one: a baseline is
+only meaningful against the exact books it was generated from, and the books are
+the reader's own. Detection changes when the plugin is upgraded, so the pair is
+worth suggesting to anyone who wants to notice that on their own library —
+`--write-expect` once now, `--expect` after the next upgrade.
 
-If a change to detection was deliberate, regenerate with `--write-expect`, keep
-only the new or changed rows (do not let a full-shelf run overwrite the
-curation), and say in the commit which book changed and why.
+The key is a hash of the file's content, so a book keeps its baseline across
+renames and folder moves. A scanned book with no row is *unpinned*, not
+untested; that is ordinary, and it is reported as one summary line rather than
+one per book.
+
+Keep such a file small and deliberate. A hundred books that split cleanly
+exercise the same path a hundred times; the ones worth recording are those the
+report already flagged — a suspicious split, a close call, a structural extreme.
+
+(The repository keeps its own baseline at `dev/expected.tsv`, used when
+`book_source.py` itself is edited. It is not installed and not usable against
+any other shelf.)
 
 ## What to report
 
