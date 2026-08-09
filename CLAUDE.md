@@ -3,9 +3,21 @@
 ## What this repo is
 
 A Claude Code **plugin marketplace** (`bookworming`), currently shipping one
-plugin: `book2anki`. There is no app to run and no test suite. The deliverable is
-markdown (commands, skills, steps, reference) plus a set of Python scripts that the
-skill drives.
+plugin: `book2anki`. There is no app to run. The deliverable is markdown
+(commands, skills, steps, reference) plus a set of Python scripts that the skill
+drives.
+
+**There is a test suite. Run it.**
+
+```bash
+cd plugins/book2anki && python3 -m unittest discover -s tests -t tests
+```
+
+66 tests in `plugins/book2anki/tests`, stdlib-only so they run without the
+virtualenv. CI runs them on Python 3.11–3.14, twice over — once with no optional
+dependency present and once with genanki installed, so a test that quietly skips
+itself when a package is missing is caught. README makes them the first step of
+cutting a release.
 
 ```
 .claude-plugin/marketplace.json    marketplace manifest — lists plugins + versions
@@ -97,9 +109,11 @@ not read as a missing dependency:
 `b2a` resolves the interpreter from `$BOOK2ANKI_PYTHON`, then `[tool] python` in
 `book.toml`, then `$VIRTUAL_ENV`, then itself.
 
-`scripts/check.py <dir-of-epubs>` is the closest thing to a test: it runs chapter
-detection over a shelf and reports suspicious splits and close calls. Run it after
-touching `book_source.py`.
+`scripts/check.py <dir-of-epubs>` complements the unit tests where they cannot
+reach: it runs chapter detection over a shelf of real books and reports
+suspicious splits and close calls. Run it after touching `book_source.py`, and
+note that it is only ever as good as the shelf you point it at — a one-book shelf
+tells you the book in front of you still parses and nothing about regression.
 
 ## Known doc drift
 
