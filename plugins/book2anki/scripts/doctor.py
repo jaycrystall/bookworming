@@ -49,12 +49,19 @@ OK, WARN, BAD = "ok", "warn", "MISSING"
 
 class Report:
     def __init__(self):
-        self.rows, self.fatal, self.warned = [], 0, 0
+        self.rows, self.fatal, self.warned, self.dep_fatal = [], 0, 0, 0
 
-    def add(self, status, what, detail=""):
+    def add(self, status, what, detail="", dep=False):
+        """dep=True marks a BAD row that `pip install -r requirements.txt` (plus
+        the spaCy model download) actually fixes, so main() can tell that remedy
+        apart from a blocking row of another kind — a factual finding blocking
+        the build is not a missing package, and telling someone to pip install
+        for it is actively misleading."""
         self.rows.append((status, what, detail))
         if status == BAD:
             self.fatal += 1
+            if dep:
+                self.dep_fatal += 1
         elif status == WARN:
             self.warned += 1
 
@@ -99,7 +106,7 @@ def check_deps(rep):
     for mod, (pip_name, breaks) in DEPS.items():
         if importlib.util.find_spec(mod) is None:
             rep.add(BAD if mod != "cmudict" else WARN, mod,
-                    f"pip install {pip_name} — without it: {breaks}")
+                    f"pip install {pip_name} — without it: {breaks}", dep=True)
             continue
         ver = ""
         try:
@@ -112,11 +119,12 @@ def check_deps(rep):
 
 def check_spacy_model(rep):
     if importlib.util.find_spec("spacy") is None:
-        rep.add(BAD, "en_core_web_sm", "install spacy first")
+        rep.add(BAD, "en_core_web_sm", "install spacy first", dep=True)
         return
     if importlib.util.find_spec("en_core_web_sm") is None:
         rep.add(BAD, "en_core_web_sm",
-                "python -m spacy download en_core_web_sm — without it: analyse")
+                "python -m spacy download en_core_web_sm — without it: analyse",
+                dep=True)
         return
     try:
         import spacy
@@ -248,9 +256,19 @@ def main():
     rep.print()
 
     if rep.fatal:
-        print(f"\n{rep.fatal} blocking problem(s). To install everything at once:\n")
-        print(f"    pip install -r {os.path.join(ROOT, 'requirements.txt')}")
-        print("    python -m spacy download en_core_web_sm\n")
+        if rep.dep_fatal:
+            print(f"\n{rep.fatal} blocking problem(s). To install everything at once:\n")
+            print(f"    pip install -r {os.path.join(ROOT, 'requirements.txt')}")
+            print("    python -m spacy download en_core_web_sm\n")
+        else:
+            # None of the blocking rows are a missing package, so the pip/spaCy
+            # remedy above would be misleading here — e.g. a verification block
+            # is a real finding against the card text, not a dependency gap.
+            print(f"\n{rep.fatal} blocking problem(s), not a missing dependency:\n")
+            for status, what, detail in rep.rows:
+                if status == BAD:
+                    print(f"    {what}: {detail}")
+            print()
         return 1
     if rep.warned:
         print(f"\n{rep.warned} note(s), nothing blocking.")
