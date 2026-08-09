@@ -3,10 +3,9 @@
 This file exists because they did not: the docs promised a 100-word vetting
 batch, with a reason attached, next to a template that shipped 300.
 """
-import re, tomllib, unittest
+import os, re, tomllib, unittest
 
-from _util import PLUGIN, read
-import os
+from _util import PLUGIN, read, load
 
 
 class TestBatchSize(unittest.TestCase):
@@ -58,3 +57,38 @@ class TestLanguagePair(unittest.TestCase):
             plugin_desc = json.load(fh)["description"]
             self.assertIn("Russian", plugin_desc,
                           "plugin.json: description must name the English-Russian pair")
+
+
+class TestDefaultsTemplateAlignment(unittest.TestCase):
+    """DEFAULTS and templates/book.toml must not drift on keys they both define.
+
+    Template values are documented with rationale; DEFAULTS are code. When both
+    define the same key, the value must match to prevent silent misconfiguration.
+    """
+
+    def test_defaults_and_template_agree(self):
+        """For each section in both DEFAULTS and template, shared keys must have equal values."""
+        an = load("analyse")
+        defaults = an.DEFAULTS
+
+        with open(os.path.join(PLUGIN, "templates", "book.toml"), "rb") as fh:
+            template = tomllib.load(fh)
+
+        mismatches = []
+        for section in defaults:
+            if not isinstance(defaults[section], dict) or section not in template:
+                continue
+            if not isinstance(template[section], dict):
+                continue
+
+            for key in defaults[section]:
+                if key in template[section]:
+                    if defaults[section][key] != template[section][key]:
+                        mismatches.append(
+                            f"[{section}] {key}: DEFAULTS={defaults[section][key]!r} "
+                            f"but templates/book.toml={template[section][key]!r}"
+                        )
+
+        self.assertEqual([], mismatches,
+                         "DEFAULTS and templates/book.toml values disagree:\n" +
+                         "\n".join(mismatches))

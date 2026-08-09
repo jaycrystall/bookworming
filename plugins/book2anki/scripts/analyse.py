@@ -39,14 +39,14 @@ DEFAULTS = {
     "source":  {"min_units": 3, "min_unit_words": 250, "chapter_pattern": None,
                 "method": None, "matter_words": "count"},
     "select":  {"levels": ["B1", "B2", "C1", "C2"], "min_occurrences": 2,
-                "order": "chapter", "batch": 300},
+                "order": "chapter", "batch": 100},
     # Filters never remove a word from the pool. They set the default mark in
     # the vetting file: a flagged word arrives as "-" instead of "+", with the
     # reason on the line. Everything stays visible and one keystroke reversible.
     "filters": {"auto_drop_ratio": 300.0, "review_ratio": 25.0,
                 "min_length": 3, "drop_words": [], "keep_words": [],
                 "common_cap": 2000},
-    "quotes":  {"min_words": 9, "max_words": 26, "count": 2},
+    "quotes":  {"min_words": 9, "max_words": 26, "count": 1},
     "phrasal": {"enabled": True, "min_occurrences": 2},
 }
 

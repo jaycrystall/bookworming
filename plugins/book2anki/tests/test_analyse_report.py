@@ -1,6 +1,6 @@
 """The profile must state the scale of the commitment in the unit the reader
 pays it in — sittings — not only as a word count."""
-import math, unittest
+import unittest
 
 from _util import load
 
