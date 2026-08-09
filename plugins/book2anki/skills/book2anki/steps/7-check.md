@@ -9,6 +9,22 @@ Run it on books the plugin has never seen — that is the only honest way to fin
 its blind spots, since the detector carries no knowledge of any particular book,
 publisher or shop.
 
+| flag | effect |
+|---|---|
+| `--expect expected.tsv` | compare this run against the committed regression corpus; exits non-zero on drift |
+| `--write-expect expected.tsv` | write the current numbers as the new golden file |
+
+`expected.tsv` is a curated 28-book corpus, not a mirror of whatever shelf you
+point `check.py` at — it keeps only books that stress the scorer (a suspicious
+split, a close call, a structural extreme) or cover a detection method no other
+entry does. A book your run scans that has no row in `expected.tsv` is
+*unpinned*, not untested — that is the ordinary case and is reported as one
+summary line, not one per book. Run `--expect` after touching `book_source.py`.
+
+If a change to detection was deliberate, regenerate with `--write-expect`, keep
+only the new or changed rows (do not let a full-shelf run overwrite the
+curation), and say in the commit which book changed and why.
+
 ## What to report
 
 How many parsed, how many look suspicious, how many failed. For each suspicious
