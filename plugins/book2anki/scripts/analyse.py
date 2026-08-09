@@ -286,6 +286,13 @@ def analyse(cfg):
 
 
 # ---------------------------------------------------------------------- report
+def sittings(n_in_range, batch):
+    """How many vetting sittings the pool implies. A batch is one sitting."""
+    if not n_in_range or batch <= 0:
+        return 0
+    return -(-n_in_range // batch)     # ceil, without importing math
+
+
 def report(profile, cfg):
     pool = profile["pool"]
     inrange = [r for r in pool if "out-of-range-level" not in r["flags"]]
@@ -306,6 +313,9 @@ def report(profile, cfg):
          f"- candidate pool: **{len(inrange)}** words in range "
          f"({len(pool) - len(inrange)} outside `[select] levels`, kept in "
          f"profile.json)",
+         f"- vetting: about **{sittings(len(inrange), int(cfg['select'].get('batch', 100)))}** "
+         f"sittings at {int(cfg['select'].get('batch', 100))} words each. You mark every "
+         f"one of them; no filter knows which words you already have",
          f"- flagged: **{len(rev)}**, of which **{len(demoted)}** arrive pre-struck "
          f"in the vetting file. Nothing is removed", "",
          "## By level", "", "| level | words | confirmed by wordlist |",
@@ -362,7 +372,9 @@ def main():
     open(md, "w", encoding="utf-8").write(report(prof, cfg))
     inrange = [r for r in prof["pool"] if "out-of-range-level" not in r["flags"]]
     pre = sum(1 for r in inrange if r.get("mark") == "-")
+    batch = int(cfg["select"].get("batch", 100))
     print(f"{len(inrange)} candidates in range ({pre} arrive pre-struck) -> {out}\n"
+          f"  about {sittings(len(inrange), batch)} vetting sitting(s) at {batch} words\n"
           f"report -> {md}", file=sys.stderr)
 
 
