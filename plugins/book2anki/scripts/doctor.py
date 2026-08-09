@@ -24,7 +24,7 @@ _sys.path[:] = [p for p in _sys.path
                 if _os.path.realpath(p or _os.getcwd()) != _HERE]
 del _os, _sys, _HERE
 
-import argparse, importlib.util, os, sys
+import argparse, importlib.util, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -156,6 +156,63 @@ def check_transcription(rep):
         rep.add(WARN, "transcription", f"{type(e).__name__}: {e}")
 
 
+def check_defaults_documented(rep):
+    """
+    Every option in analyse.py's DEFAULTS must also appear in templates/book.toml,
+    and the other way round.
+
+    A default declared in two places drifts silently: the code keeps working off
+    its own value while the template a user copied says something else, and the
+    disagreement only surfaces as a result nobody can explain. Comparing the two
+    declarations is the only thing that catches it, so it runs on every doctor.
+    """
+    here = os.path.dirname(os.path.abspath(__file__))
+    tmpl = os.path.join(here, "..", "templates", "book.toml")
+    try:
+        import tomllib
+        documented = tomllib.load(open(tmpl, "rb"))
+        spec = importlib.util.spec_from_file_location(
+            "b2a_analyse_defaults", os.path.join(here, "analyse.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        declared = mod.DEFAULTS
+    except Exception as e:
+        rep.add(WARN, "config defaults", f"could not be compared: {e}")
+        return
+
+    # An option the template shows commented out — `# method = "headings"` — is
+    # documented on purpose: it is off by default and the line is there to be
+    # uncommented. Reading only the parsed toml would call every one of those
+    # undocumented, so the raw text is checked too.
+    raw = open(tmpl, encoding="utf-8").read()
+    shown = set(re.findall(r"^\s*#?\s*([A-Za-z_]+)\s*=", raw, re.M))
+
+    missing, extra = [], []
+    for section, opts in declared.items():
+        for key in opts:
+            if key not in (documented.get(section) or {}) and key not in shown:
+                missing.append(f"{section}.{key}")
+    for section, opts in documented.items():
+        if section not in declared or not isinstance(opts, dict):
+            continue
+        for key in opts:
+            if key not in declared[section]:
+                extra.append(f"{section}.{key}")
+
+    if missing or extra:
+        bits = []
+        if missing:
+            bits.append("in DEFAULTS but not in templates/book.toml: "
+                        + ", ".join(sorted(missing)))
+        if extra:
+            bits.append("in templates/book.toml but not in DEFAULTS: "
+                        + ", ".join(sorted(extra)))
+        rep.add(WARN, "config defaults", "; ".join(bits))
+    else:
+        rep.add(OK, "config defaults", f"{sum(len(v) for v in declared.values())} "
+                                       "option(s), template and code agree")
+
+
 # ------------------------------------------------------------------ book checks
 def check_book(rep, root):
     cfg_path = os.path.join(root, "book.toml")
@@ -169,6 +226,8 @@ def check_book(rep, root):
     except Exception as e:
         rep.add(BAD, "book.toml", f"will not parse: {e}")
         return
+
+    check_defaults_documented(rep)
 
     epub = (cfg.get("book", {}) or {}).get("epub", "book.epub")
     epath = epub if os.path.isabs(epub) else os.path.join(root, epub)
