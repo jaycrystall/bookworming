@@ -38,12 +38,12 @@ python3 scripts/select.py --config book.toml --emit 100
 python3 scripts/select.py --config book.toml --accept batches/01.words
 ```
 
-`--emit` subtracts three things from the pool, all read from `state.log`: words
-that already have a card, words already offered, and words already struck. It
-then sorts by first appearance, checks a usable quote exists, and writes an
+`--emit` subtracts words with a card in `cards/`, and every word whose latest
+state is `offered`, `approved`, `struck` or `written` (read from `state.log`).
+It then sorts by first appearance, checks a usable quote exists, and writes an
 editable file to `batches/NN.words`. `--accept` reads it back: `+` lines are
 approved, `-` lines and deleted lines are struck — each recorded in `state.log`
-with the batch and the reason, so `state.py --unstrike <word>` puts one back.
+with the batch, so `state.py --unstrike <word>` puts one back.
 
 The `.orig` copy beside the batch file is how deleted lines are detected. Leave
 it in place until the batch is accepted.
