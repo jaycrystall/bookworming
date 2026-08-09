@@ -121,11 +121,12 @@ are the ones the report already flagged — a suspicious split, a close call the
 scorer could not honestly separate, a structural extreme, or a detection method
 nothing else covers.
 
-This repository keeps its own baseline at `dev/expected.tsv` — 28 books, curated
-on exactly those grounds — and it is what to run after editing `book_source.py`.
-It lives outside `plugins/`, so it is never installed. When a detection change is
-deliberate, regenerate it, keep the curation rather than letting a full-shelf run
-overwrite it, and say in the commit message which book changed and why.
+Development of `book_source.py` itself uses one kept at `dev/expected.tsv` — 28
+books, curated on exactly those grounds. It is neither installed nor committed:
+it describes one person's library and would say nothing about anyone else's, so
+`.gitignore` excludes it. That means git holds no history of the numbers, and the
+commit that changes detection is the only place the change will ever be recorded
+— say there which book moved and how.
 
 ## fill_quotes.py
 

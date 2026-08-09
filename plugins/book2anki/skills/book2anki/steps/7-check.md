@@ -29,9 +29,9 @@ Keep such a file small and deliberate. A hundred books that split cleanly
 exercise the same path a hundred times; the ones worth recording are those the
 report already flagged — a suspicious split, a close call, a structural extreme.
 
-(The repository keeps its own baseline at `dev/expected.tsv`, used when
-`book_source.py` itself is edited. It is not installed and not usable against
-any other shelf.)
+(Development of the detector uses a baseline at `dev/expected.tsv`, which is
+neither installed nor committed — it describes one particular library and would
+say nothing about another.)
 
 ## What to report
 

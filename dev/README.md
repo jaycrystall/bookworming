@@ -18,12 +18,21 @@ and it exits non-zero when any of those three numbers moved. Run it after
 touching `scripts/book_source.py`, which is the only file whose behaviour it
 describes.
 
-**It is only meaningful against the books it was generated from.** The EPUBs
-cannot be committed — copyright, and size — so what is committed is what they
-produced. Anyone else pointing this file at their own shelf gets no signal: none
-of the keys match, so every book of theirs reports as unpinned and all 28 of
-these report as not scanned. That is the correct outcome, not a bug; the file is
-one maintainer's fixture, not a shared asset.
+**It is only meaningful against the books it was generated from**, so it is not
+committed — `.gitignore` excludes it. Anyone else pointing this file at their own
+shelf gets no signal: none of the keys match, so every book of theirs reports as
+unpinned and all of these report as not scanned. Keeping it out of the repository
+also keeps one person's reading list out of a public one.
+
+The cost of that choice is worth naming: because the file is not versioned, git
+history holds no record of what the numbers used to be, and nobody but its owner
+can reproduce a comparison. When a change to `book_source.py` moves the
+baseline, the commit message is the only place that will ever say so — write it
+there, naming which book changed and how.
+
+If this ever needs to be a shared asset, the answer is not to commit this file
+but to build one from public-domain books, which any contributor could regenerate
+for themselves.
 
 Users who want the same guarantee over their own library build their own with
 `--write-expect`, which is what the plugin's own documentation tells them to do.

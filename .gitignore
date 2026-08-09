@@ -5,3 +5,8 @@ __pycache__/
 # Tooling scratch, not part of the marketplace
 .serena/
 .superpowers/
+
+# The chapter-detection baseline is generated from one person's own library and
+# is meaningless against any other, so it is kept locally rather than committed.
+# See dev/README.md.
+dev/expected.tsv
