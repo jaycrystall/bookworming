@@ -99,11 +99,24 @@ def store_path(book_dir, slice_name):
 
 
 def load_store(path):
+    """A missing store means "nothing checked yet" and is ordinary.
+
+    A store that exists but will not parse is not ordinary, and must never be
+    read as an empty one: `blocking()` would then find no findings, and a card
+    a checker called false would ship as though it had passed. Damage has to
+    stop the build, so it is raised — with the file named, because the reader
+    has to go and look at it.
+    """
     try:
         with open(path, encoding="utf-8") as fh:
             return json.load(fh)
     except (FileNotFoundError, NotADirectoryError):
         return {}
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path} is not readable JSON ({e}). A damaged verdict "
+                         f"store cannot be told from an empty one, so the build "
+                         f"stops here: repair the file, or delete it and run "
+                         f"verify again for the slice it covers.") from None
 
 
 def save_store(path, store):
@@ -323,10 +336,7 @@ def main():
         unknown = [w for w in verdicts if w not in by_word]
         if unknown:
             sys.exit(f"not cards in this book: {', '.join(sorted(unknown)[:5])}")
-        try:
-            touched, blocked, skipped = apply_verdicts(verdicts, by_word, root)
-        except ValueError as e:
-            sys.exit(str(e))
+        touched, blocked, skipped = apply_verdicts(verdicts, by_word, root)
         recorded = len(verdicts) - len(skipped)
         print(f"{recorded} verdict(s) recorded in {len(touched)} file(s); "
               f"{blocked} card(s) now block the build", file=sys.stderr)
@@ -371,4 +381,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # A damaged pending.keys.json or verdict store raises rather than being
+    # guessed at; every subcommand can hit one, so it is caught here once.
+    try:
+        sys.exit(main())
+    except ValueError as e:
+        sys.exit(str(e))

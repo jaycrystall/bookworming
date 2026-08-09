@@ -3,6 +3,19 @@
 Notable changes to the plugins in this marketplace. Dates are release dates;
 versions follow the plugin's own `plugin.json`.
 
+## book2anki 2.1.1 — 2026-08-09
+
+### Fixed
+
+- **A damaged verdict store now stops the build with a message that names it**,
+  rather than a traceback out of `build_deck`. The important half of this is what
+  it deliberately does *not* do: a parse failure is never read as "no verdicts
+  here". That repair looks tidy and is the dangerous one — `blocking()` would
+  find nothing, and a card a checker had called false would ship as though it had
+  passed. A test pins the distinction, and fails if the error is ever swallowed.
+- `verify.py` catches the same class of damage on every subcommand, so `--status`
+  and `--override` report it too instead of only `--accept`.
+
 ## book2anki 2.1.0 — 2026-08-09
 
 The first version published from this repository. 2.0.0 describes the plugin as

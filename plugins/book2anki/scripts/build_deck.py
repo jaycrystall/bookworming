@@ -183,7 +183,10 @@ def main():
     if not cards: sys.exit("no cards found in cards/")
     if lint(cards) and a.strict: sys.exit("lint failed")
 
-    blocked = gate(cards, cfg["_dir"])
+    try:
+        blocked = gate(cards, cfg["_dir"])
+    except ValueError as e:
+        sys.exit(str(e))
     if blocked:
         print(f"\n{len(blocked)} card(s) blocked by verification:", file=sys.stderr)
         for word, claim in blocked[:20]:

@@ -53,6 +53,19 @@ class TestStore(unittest.TestCase):
     def test_missing_file_is_an_empty_store(self):
         self.assertEqual(verify.load_store("/nonexistent/slice-99.verdicts.json"), {})
 
+    def test_a_damaged_store_is_not_an_empty_one(self):
+        """The dangerous repair of this code is to catch the parse error and
+        return {}. blocking() would then find nothing, and a card a checker
+        called false would ship as though it had passed. Damage must raise."""
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "slice-01.verdicts.json")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write('{"abc": {"word": "fret", "findings": [')
+            with self.assertRaises(ValueError) as caught:
+                verify.load_store(p)
+            self.assertIn(p, str(caught.exception),
+                          "the message must name the file, or it cannot be repaired")
+
 
 class TestBlocking(unittest.TestCase):
     def setUp(self):
@@ -271,6 +284,19 @@ except ModuleNotFoundError as e:
 @unittest.skipIf(bd is None,
                  f"build_deck needs optional dependency {_BD_MISSING!r}, not installed here")
 class TestGate(unittest.TestCase):
+    def test_a_damaged_store_stops_the_gate_rather_than_passing_the_card(self):
+        """A card carrying a factual finding must not ship because the file
+        recording it became unreadable. The gate lets the error out; build_deck
+        turns it into a message and refuses."""
+        with tempfile.TemporaryDirectory() as d:
+            c = card(); c["_src"] = "ch03/slice-01.py"
+            p = verify.store_path(d, "ch03/slice-01")
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("{ truncated")
+            with self.assertRaises(ValueError):
+                bd.gate([c], d)
+
     def test_clean_book_does_not_block(self):
         with tempfile.TemporaryDirectory() as d:
             c = card(); c["_src"] = "ch03/slice-01.py"
