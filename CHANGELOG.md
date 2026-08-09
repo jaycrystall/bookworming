@@ -3,6 +3,28 @@
 Notable changes to the plugins in this marketplace. Dates are release dates;
 versions follow the plugin's own `plugin.json`.
 
+## book2anki 3.0.1 — 2026-08-09
+
+### Fixed
+
+- **`steps/5-verify.md` now says how much of a card to look at.** It specified
+  the bar for a `factual` finding in detail and said nothing about coverage, and
+  coverage is the half that went wrong. Three things are now stated: reply with
+  a block for every card including the clean ones, because a word left
+  unmentioned is stored as nothing and counted as progress; read the whole card
+  and check every block against every other, because the commonest real defect
+  is a card contradicting itself; and `ok` is a real answer, so do not
+  manufacture a finding or stop at the first suspect line. Measured on the run
+  that prompted this: one checker returned 36 blocks for 40 cards with nothing
+  reporting the shortfall, and one card produced four findings across four
+  passes, each on a different block, before coming back clean when a checker was
+  finally asked for all of it at once. The step also asks for the block count in
+  the report, so a short reply is visible when it happens rather than three
+  steps later.
+- The 3.0.0 note below overstated the `doctor` addition: `tests/test_docs.py`
+  did already compare `DEFAULTS` against `templates/book.toml`. Corrected in
+  place — it compared values, not which keys exist.
+
 ## book2anki 3.0.0 — 2026-08-09
 
 Found by running the plugin end to end over a real book, profile through to a
@@ -59,11 +81,12 @@ an error, which is why none had been noticed.
 
 ### Added
 
-- **`doctor` compares the two places every default is declared** — `DEFAULTS` in
-  `analyse.py` and `templates/book.toml` — because nothing did, and a default
-  that disagrees with its own template only ever surfaces as a result no one can
-  explain. Options the template ships commented out count as documented. It
-  found `quotes.look_ahead` documented but undeclared on its first run.
+- **`doctor` checks that the two places every default is declared agree on which
+  options exist** — `DEFAULTS` in `analyse.py` and `templates/book.toml`.
+  `tests/test_docs.py` already compared the two, but only the *values* of keys
+  both declare; a key present in one and absent from the other was invisible to
+  it, which is how `quotes.look_ahead` came to be documented but undeclared.
+  Options the template ships commented out count as documented.
 - The vetting file marks every phrasal verb `level-assumed`. No bundled wordlist
   carries phrasal verbs, so their level is neither looked up nor estimated, and
   it was the only level in the file that looked confirmed.
