@@ -1,0 +1,81 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Two jobs rather than one matrix axis, because the interesting property is not
+# "the tests pass" but "the tests pass *without the optional dependencies*".
+#
+# Only `analyse` needs spaCy and only `build` needs genanki; everything else is
+# standard library, and the suite is written so a missing optional package
+# reports as a skip that names the package rather than a failure. That invariant
+# is easy to break by accident — a module-level import in a test file once made
+# an interpreter without genanki drop a third of the suite — so it gets its own
+# job on a runner where nothing is installed.
+#
+# The second job installs genanki so the cases that skip in the first one
+# actually run. A green first job with everything skipped would prove very little.
+
+jobs:
+  stdlib:
+    name: python ${{ matrix.python }} · nothing installed
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: No optional dependencies are present
+        run: |
+          for pkg in genanki spacy wordfreq cmudict; do
+            if python -c "import $pkg" 2>/dev/null; then
+              echo "::error::$pkg is importable — this job must run without it"
+              exit 1
+            fi
+          done
+
+      - name: Run the suite
+        working-directory: plugins/book2anki
+        run: python -m unittest discover -s tests -t tests -v
+
+  with-genanki:
+    name: python ${{ matrix.python }} · genanki installed
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install the deck writer
+        run: |
+          python -m pip install --upgrade pip
+          pip install genanki
+
+      - name: Run the suite, with nothing skipped for a missing genanki
+        working-directory: plugins/book2anki
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -t tests -v 2>&1 | tee out.txt
+          # The suite skips these cases by name when the package is absent, so a
+          # skip here would mean the install silently did not take and this job
+          # was proving nothing. Matched against the skip line rather than the
+          # word alone: "genanki" appears in ordinary passing output too.
+          if grep -Eq "skipped.*genanki" out.txt; then
+            echo "::error::genanki is installed but a case still skipped for it"
+            grep -E "skipped.*genanki" out.txt
+            exit 1
+          fi

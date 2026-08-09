@@ -64,6 +64,23 @@ class TestLanguagePair(unittest.TestCase):
                           "plugin.json: description must name the English-Russian pair")
 
 
+class TestManifestVersions(unittest.TestCase):
+    """`version` is declared twice and Claude Code reads plugin.json first, so a
+    marketplace entry left behind hands every user a cached copy of the old
+    plugin while the repository says it shipped a new one."""
+
+    def test_the_two_declared_versions_agree(self):
+        import json
+        with open(os.path.join(PLUGIN, ".claude-plugin", "plugin.json"),
+                  encoding="utf-8") as fh:
+            plugin = json.load(fh)["version"]
+        market = json.loads(read_root(".claude-plugin", "marketplace.json"))
+        entry = next(p for p in market["plugins"] if p["name"] == "book2anki")
+        self.assertEqual(plugin, entry["version"],
+                         "plugin.json and the marketplace entry declare different "
+                         "versions — bump both or neither")
+
+
 class TestDefaultsTemplateAlignment(unittest.TestCase):
     """DEFAULTS and templates/book.toml must not drift on keys they both define.
 

@@ -1,5 +1,7 @@
 # Bookworming
 
+[![tests](https://github.com/jaycrystall/bookworming/actions/workflows/tests.yml/badge.svg)](https://github.com/jaycrystall/bookworming/actions/workflows/tests.yml)
+
 A Claude Code plugin marketplace for reading a book and learning its language at
 the same time.
 
