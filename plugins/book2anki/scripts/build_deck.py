@@ -13,6 +13,17 @@ the source ever containing the book.
 
 Needs genanki. Everything else is stdlib.
 """
+# Python puts a script's own directory at sys.path[0]. This directory holds
+# select.py, which shadows the standard library's `select` — genanki reaches it
+# through cached_property, asyncio, socket and selectors, and the build died on
+# it. Siblings here are loaded by absolute path with importlib and never need
+# the directory on sys.path, so drop it rather than renaming around the clash.
+import os as _os, sys as _sys
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+_sys.path[:] = [p for p in _sys.path
+                if _os.path.abspath(p or _os.getcwd()) != _HERE]
+del _os, _sys, _HERE
+
 import argparse, importlib.util, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))

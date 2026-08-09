@@ -23,6 +23,13 @@ there is one writer per file and no chance of the two disagreeing.
 
 Stdlib only.
 """
+# Drop this dir from sys.path so it can't shadow stdlib. See build_deck.py.
+import os as _os, sys as _sys
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+_sys.path[:] = [p for p in _sys.path
+                if _os.path.abspath(p or _os.getcwd()) != _HERE]
+del _os, _sys, _HERE
+
 import argparse, csv, datetime, os, sys
 
 COLS = ["slice", "words_file", "quotes_file", "out_file", "n", "chapters",
