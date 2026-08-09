@@ -408,7 +408,8 @@ unit_word  = "ch."            # how a unit is named on the card
 levels          = ["B1", "B2", "C1", "C2"]
 min_occurrences = 2
 order           = "chapter"   # chapter | level | frequency
-batch           = 300         # default size of `select --emit`
+batch           = 100         # default size of `select --emit`; one sitting.
+                              # Card-writing slices are smaller still, 30-35
 
 [source]
 min_units      = 3            # fewer than this and a detection candidate is not believed

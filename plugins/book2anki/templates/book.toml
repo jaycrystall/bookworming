@@ -39,8 +39,8 @@ matter_words   = "count"   # apparatus pages (contents, copyright, praise) never
 levels          = ["B1", "B2", "C1", "C2"]
 min_occurrences = 2        # a word seen once is rarely worth a card
 order           = "chapter"   # chapter | level | frequency
-batch           = 300         # default size of `select --emit`; card-writing
-                              # batches are much smaller, 30-50 at a time
+batch           = 100         # default size of `select --emit`; one sitting.
+                              # Card-writing slices are smaller still, 30-35
 
 [filters]
 # Filters never remove a word. They only decide the mark a word arrives with in
