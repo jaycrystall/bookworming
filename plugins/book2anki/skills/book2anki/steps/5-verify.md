@@ -11,6 +11,21 @@ reply into `verify/pending.verdicts`, then:
 python3 <plugin>/scripts/verify.py --config book.toml --accept verify/pending.verdicts
 ```
 
+`--accept` only stores a verdict when the card is still exactly the text that
+was emitted — it compares against a companion file `--emit` wrote alongside
+`pending.cards`. A verdict for a word that was edited since `--emit` (or that
+was never emitted at all) is **not** stored: it is skipped, listed by word,
+and `--accept` exits non-zero if anything was skipped. Fix or re-emit those
+words and run `--accept` again; nothing else needs redoing.
+
+| flag | effect |
+|---|---|
+| `--status` | how many cards are verified, unverified, and blocking, with each blocking word and its claim |
+| `--override <word> --reason "..."` | record why a `factual` finding is wrong and let the build proceed. Only clears a blocking finding for the card's **current** text — editing the card afterwards drops the override, since it is stored under the same hash as the verdict it excuses |
+
+`--status` is also what `build` and `doctor` point you at when a card is
+blocking: `verify.py --config book.toml --status`.
+
 ## What you are doing
 
 Checking whether each card is **true**. You are not its author, and you must not

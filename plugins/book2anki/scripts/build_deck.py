@@ -191,7 +191,8 @@ def main():
         if len(blocked) > 20:
             print(f"  ... and {len(blocked) - 20} more", file=sys.stderr)
         sys.exit("build refused. Fix the card, or record why the finding is wrong:\n"
-                 "    python3 scripts/verify.py --override <word> --reason \"...\"")
+                 "    python3 <plugin>/scripts/verify.py --config book.toml "
+                 "--override <word> --reason \"...\"")
 
     enrich(cards, cfg, quotes=not a.no_quotes)
 
