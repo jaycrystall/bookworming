@@ -23,7 +23,7 @@ What the columns mean, and what makes a book suspicious:
 
 Stdlib only.
 """
-import argparse, glob, importlib.util, os, statistics, sys
+import argparse, glob, hashlib, importlib.util, os, statistics, sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _sp = importlib.util.spec_from_file_location("book_source",
@@ -76,6 +76,25 @@ def diagnose(book):
 # they produce can be, and that is enough to make any change to the scoring
 # announce itself instead of being discovered on the next book.
 MEDIAN_TOLERANCE = 0.02     # rendering and whitespace drift, not a real change
+KEY_LENGTH = 12             # hex chars of sha256; plenty for a personal shelf
+
+
+def content_key(path):
+    """First 12 hex chars of the file's SHA-256, read in chunks.
+
+    Titles and filenames are not identity: two shelf copies of the same book
+    can have different filenames, and two different books can share a title
+    (an "Uncut Edition", a duplicate download). The file's bytes are what the
+    detector actually scores, so they are what the golden file is keyed on —
+    a book keeps its baseline across renames and folder moves, and
+    re-downloading a book drops it out of the file visibly rather than
+    silently inheriting another book's numbers.
+    """
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()[:KEY_LENGTH]
 
 
 def observed(book):
@@ -92,8 +111,9 @@ def load_expected(path):
             line = line.rstrip("\n")
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
-            name, method, units, median = line.split("\t")
-            out[name] = {"method": method, "units": int(units), "median": int(median)}
+            key, title, method, units, median = line.split("\t")
+            out[key] = {"title": title, "method": method,
+                        "units": int(units), "median": int(median)}
     return out
 
 
@@ -126,49 +146,54 @@ def main():
     print(f"{'book':<40}{'tier':<20}{'units':>6}{'median':>8}{'min':>7}{'max':>8}{'mat':>5}  ?")
     suspicious, close, failed = [], [], []
     seen = {}
+    duplicates = 0
     for f in files:
-        name = (bs.epub_meta(f).get("title") or os.path.basename(f))[:38]
+        title = (bs.epub_meta(f).get("title") or os.path.basename(f))[:38]
         try:
             book = bs.load(f, verbose=False)
         except Exception as e:
-            print(f"{name:<40}FAILED  {type(e).__name__}: {e}")
-            failed.append((name, str(e)))
+            print(f"{title:<40}FAILED  {type(e).__name__}: {e}")
+            failed.append((title, str(e)))
             continue
         w = [u.words for u in book.units]
         med, why = diagnose(book)
-        # Two books can share a title after the 38-char truncation; disambiguate
-        # the golden-file key so the second one does not silently overwrite the
-        # first's entry in `seen`. Printed output still uses the plain `name`.
-        key, n = name, 2
-        while key in seen:
-            key = f"{name}#{n}"
-            n += 1
-        seen[key] = observed(book)
+        # Identity is the file's bytes, not the title: two shelf copies of the
+        # same book hash the same and are one golden entry, correctly: they
+        # are the same book. Two different books that happen to share a
+        # (truncated) title hash differently and never collide.
+        key = content_key(f)
+        if key in seen:
+            duplicates += 1
+        else:
+            seen[key] = {"title": title, **observed(book)}
         cc = bs.close_calls(book.scores)
         mark = ("!" if why else "") + ("~" if cc else "")
-        print(f"{name:<40}{book.method[:19]:<20}{len(w):>6}{int(med):>8}"
+        print(f"{title:<40}{book.method[:19]:<20}{len(w):>6}{int(med):>8}"
               f"{min(w):>7}{max(w):>8}{len(book.matter):>5}  {mark}")
         if why:
-            suspicious.append((name, why))
+            suspicious.append((title, why))
         if cc:
-            close.append((name, book, cc))
+            close.append((title, book, cc))
         if a.verbose:
             print("      " + " | ".join(u.label[:26] for u in book.units[:4]))
 
     print(f"\n{len(files)} book(s): {len(suspicious)} suspicious, "
           f"{len(close)} with a close call, {len(failed)} failed to parse")
+    if duplicates:
+        print(f"{duplicates} duplicate file(s) collapsed to an existing golden entry "
+              f"(same content, found under another name or folder)")
 
     if suspicious:
         print("\n! worth a look — the split may not be usable for chapter-ordered study:")
-        for name, why in suspicious:
-            print(f"   {name}\n      {'; '.join(why)}")
+        for title, why in suspicious:
+            print(f"   {title}\n      {'; '.join(why)}")
         print("   Levers: [source] min_unit_words, method, chapter_pattern.")
 
     if close:
         print("\n~ close calls — two splits the scorer cannot honestly separate:")
-        for name, book, cc in close:
+        for title, book, cc in close:
             top = book.scores[0]
-            print(f"   {name}: chose {book.method} ({top['n']} units of ~{top['median']} words)")
+            print(f"   {title}: chose {book.method} ({top['n']} units of ~{top['median']} words)")
             for r in cc:
                 print(f"      also plausible: {r['method']} "
                       f"({r['n']} units of ~{r['median']} words) — "
@@ -176,33 +201,40 @@ def main():
 
     if a.write_expect:
         with open(a.write_expect, "w", encoding="utf-8") as fh:
-            fh.write("# book\tmethod\tunits\tmedian\n")
+            fh.write("# key\ttitle\tmethod\tunits\tmedian\n")
             fh.write("# Written by check.py --write-expect. The epubs are not in the\n"
-                     "# repo; these are the numbers they produced. Regenerate only when\n"
-                     "# a detection change is intended, and say so in the commit.\n")
-            for name in sorted(seen):
-                r = seen[name]
-                fh.write(f"{name}\t{r['method']}\t{r['units']}\t{r['median']}\n")
+                     "# repo; these are the numbers they produced. `key` is the first 12\n"
+                     "# hex characters of the file's SHA-256: identity is the file's\n"
+                     "# content, so a book keeps its baseline across renames and folder\n"
+                     "# moves, and re-downloading a book drops it out of this file\n"
+                     "# visibly rather than silently inheriting another book's numbers.\n"
+                     "# `title` is for humans reading this file; only `key` is looked up.\n"
+                     "# Regenerate only when a detection change is intended, and say so\n"
+                     "# in the commit.\n")
+            for key in sorted(seen):
+                r = seen[key]
+                fh.write(f"{key}\t{r['title']}\t{r['method']}\t{r['units']}\t{r['median']}\n")
         print(f"\nwrote {len(seen)} book(s) to {a.write_expect}")
 
     drifted = []
     if a.expect:
         exp = load_expected(a.expect)
-        for name, obs in sorted(seen.items()):
-            if name not in exp:
-                print(f"\n? {name}: not in {a.expect} — add it with --write-expect")
+        for key, obs in sorted(seen.items(), key=lambda kv: kv[1]["title"]):
+            title = obs["title"]
+            if key not in exp:
+                print(f"\n? {title}: not in {a.expect} — add it with --write-expect")
                 continue
-            d = compare(name, obs, exp[name])
+            d = compare(title, obs, exp[key])
             if d:
-                drifted.append((name, d))
-        missing = [n for n in exp if n not in seen]
+                drifted.append((title, d))
+        missing = sorted(exp[k]["title"] for k in exp if k not in seen)
         if missing:
             print(f"\n? {len(missing)} book(s) in {a.expect} were not scanned: "
-                  + ", ".join(sorted(missing)[:5]))
+                  + ", ".join(missing[:5]))
         if drifted:
             print("\nx detection drifted since the golden file was written:")
-            for name, d in drifted:
-                print(f"   {name}: {'; '.join(d)}")
+            for title, d in drifted:
+                print(f"   {title}: {'; '.join(d)}")
             print("   If the change was intended, rerun with --write-expect and say so\n"
                   "   in the commit message.")
         else:

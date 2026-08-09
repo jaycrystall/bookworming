@@ -50,7 +50,38 @@ class TestRoundTrip(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "expected.tsv")
             with open(p, "w", encoding="utf-8") as fh:
-                fh.write("# book\tmethod\tunits\tmedian\n\nWitcher\tspine\t139\t4100\n")
+                fh.write("# key\ttitle\tmethod\tunits\tmedian\n\n"
+                         "abc123def456\tWitcher\tspine\t139\t4100\n")
             exp = check.load_expected(p)
-            self.assertEqual(list(exp), ["Witcher"])
-            self.assertEqual(exp["Witcher"]["units"], 139)
+            self.assertEqual(list(exp), ["abc123def456"])
+            self.assertEqual(exp["abc123def456"]["title"], "Witcher")
+            self.assertEqual(exp["abc123def456"]["units"], 139)
+
+    def test_load_expected_malformed_row_raises(self):
+        # A row missing a column (four fields instead of five) must raise,
+        # not silently unpack into a short tuple and corrupt the golden file.
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "expected.tsv")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("abc123def456\tspine\t139\t4100\n")
+            with self.assertRaises(ValueError):
+                check.load_expected(p)
+
+
+class TestContentKey(unittest.TestCase):
+    def test_stable_for_same_bytes(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "a.bin")
+            with open(p, "wb") as fh:
+                fh.write(b"same content" * 1000)
+            self.assertEqual(check.content_key(p), check.content_key(p))
+
+    def test_differs_for_different_bytes(self):
+        with tempfile.TemporaryDirectory() as d:
+            p1 = os.path.join(d, "a.bin")
+            p2 = os.path.join(d, "b.bin")
+            with open(p1, "wb") as fh:
+                fh.write(b"hello world")
+            with open(p2, "wb") as fh:
+                fh.write(b"goodbye world")
+            self.assertNotEqual(check.content_key(p1), check.content_key(p2))
