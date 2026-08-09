@@ -1,6 +1,6 @@
 ---
 name: book2anki
-description: Build a graded Anki vocabulary deck from a book the user is reading — profile an EPUB for CEFR-levelled vocabulary, vet the word list, write rich cards, and compile an .apkg. Use this skill whenever the user mentions making flashcards or an Anki deck from a book, learning the vocabulary of a novel, reading a book without a dictionary, an EPUB word list, CEFR word levels from a text, or asks about the book2anki project, book.toml, state.log, plan.tsv, card slices, or the /book2anki:* commands — even if they do not say "Anki" outright.
+description: Build an English-Russian Anki vocabulary deck from a book the user is reading — profile an EPUB for CEFR-levelled vocabulary, vet the word list, write rich cards, and compile an .apkg. Use this skill whenever the user mentions making flashcards or an Anki deck from a book, learning the vocabulary of a novel, reading a book without a dictionary, an EPUB word list, CEFR word levels from a text, or asks about the book2anki project, book.toml, state.log, plan.tsv, card slices, or the /book2anki:* commands — even if they do not say "Anki" outright.
 ---
 
 # book2anki

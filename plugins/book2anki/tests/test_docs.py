@@ -27,14 +27,24 @@ class TestLanguagePair(unittest.TestCase):
     """The pair is welded into the fields and the script check. Anyone deciding
     whether to install must be able to see that before they install."""
 
-    USER_FACING = [("README.md",),
-                   ("skills", "book2anki", "SKILL.md")]
+    def test_plugin_readme_opening_names_the_pair(self):
+        """The plugin README's opening paragraph must state the language pair."""
+        text = read("README.md")
+        # The opening paragraph is before the first --- section divider
+        opening = text.split("---")[0] if "---" in text else text[:1200]
+        self.assertIn("Russian", opening,
+                      "README.md: opening paragraph must name the English-Russian pair")
 
-    def test_plugin_docs_name_the_pair(self):
-        for rel in self.USER_FACING:
-            head = read(*rel)[:1200]
-            self.assertIn("Russian", head,
-                          f"{rel}: first screen never says the deck is English to Russian")
+    def test_skill_frontmatter_names_the_pair(self):
+        """The SKILL.md frontmatter description is what Claude Code surfaces when
+        listing skills; it must state the language pair."""
+        text = read("skills", "book2anki", "SKILL.md")
+        # Parse frontmatter (content between first and second ---)
+        parts = text.split("---")
+        self.assertGreaterEqual(len(parts), 3, "SKILL.md must have YAML frontmatter")
+        frontmatter = parts[1]
+        self.assertIn("Russian", frontmatter,
+                      "SKILL.md: frontmatter must name the English-Russian pair")
 
     def test_manifests_name_the_pair(self):
         import json
@@ -42,6 +52,9 @@ class TestLanguagePair(unittest.TestCase):
         with open(os.path.join(root, ".claude-plugin", "marketplace.json"), encoding="utf-8") as fh:
             market = json.load(fh)
         entry = next(p for p in market["plugins"] if p["name"] == "book2anki")
-        self.assertIn("Russian", entry["description"])
+        self.assertIn("Russian", entry["description"],
+                      "marketplace.json: description must name the English-Russian pair")
         with open(os.path.join(PLUGIN, ".claude-plugin", "plugin.json"), encoding="utf-8") as fh:
-            self.assertIn("Russian", json.load(fh)["description"])
+            plugin_desc = json.load(fh)["description"]
+            self.assertIn("Russian", plugin_desc,
+                          "plugin.json: description must name the English-Russian pair")
