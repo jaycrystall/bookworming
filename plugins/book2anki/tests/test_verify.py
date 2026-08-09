@@ -149,6 +149,58 @@ class TestPending(unittest.TestCase):
             self.assertEqual(len(verify.pending([c], d)), 1)
 
 
+class TestApplyVerdicts(unittest.TestCase):
+    """--accept must bind a verdict to the exact text that was emitted, not to
+    whatever the card looks like when --accept happens to run. See verify.py's
+    module docstring: pending.keys.json is the identity carried from --emit."""
+
+    def setUp(self):
+        self.c = card(); self.c["_src"] = "ch03/slice-01.py"
+        self.by_word = {"fret": self.c}
+
+    def _emit_keys(self, d, card_obj):
+        """Stand in for `--emit`: write the companion file for one word."""
+        verify.save_keys(verify.keys_path(d),
+                         {"fret": verify.card_hash(card_obj)})
+
+    def test_verdict_for_an_unchanged_card_is_stored(self):
+        with tempfile.TemporaryDirectory() as d:
+            self._emit_keys(d, self.c)
+            verdicts = {"fret": [{"severity": "factual", "claim": "wrong"}]}
+            touched, blocked, skipped = verify.apply_verdicts(verdicts, self.by_word, d)
+            self.assertEqual(skipped, [])
+            self.assertEqual(blocked, 1)
+            store = verify.load_store(verify.store_path(d, "ch03/slice-01"))
+            self.assertIn(verify.card_hash(self.c), store)
+            self.assertEqual(store[verify.card_hash(self.c)]["findings"][0]["claim"],
+                             "wrong")
+
+    def test_verdict_for_a_card_edited_after_emit_is_skipped_and_store_untouched(self):
+        with tempfile.TemporaryDirectory() as d:
+            self._emit_keys(d, self.c)
+            # The operator fixes the card between --emit and --accept.
+            self.c["Definition_EN"] = "A corrected definition."
+            verdicts = {"fret": [{"severity": "factual", "claim": "was wrong"}]}
+            touched, blocked, skipped = verify.apply_verdicts(verdicts, self.by_word, d)
+            self.assertEqual(len(skipped), 1)
+            self.assertEqual(skipped[0][0], "fret")
+            self.assertIn("changed after being sent", skipped[0][1])
+            self.assertEqual(blocked, 0)
+            store = verify.load_store(verify.store_path(d, "ch03/slice-01"))
+            self.assertEqual(store, {}, "the edited card must not gain a verdict")
+
+    def test_word_absent_from_the_companion_file_is_skipped(self):
+        with tempfile.TemporaryDirectory() as d:
+            # No --emit ever ran for this word — e.g. a hand-written verdicts file.
+            verdicts = {"fret": [{"severity": "factual", "claim": "made up"}]}
+            touched, blocked, skipped = verify.apply_verdicts(verdicts, self.by_word, d)
+            self.assertEqual(len(skipped), 1)
+            self.assertEqual(skipped[0][0], "fret")
+            self.assertIn("no emit record", skipped[0][1])
+            store = verify.load_store(verify.store_path(d, "ch03/slice-01"))
+            self.assertEqual(store, {})
+
+
 # build_deck.py loads build_apkg.py, which does `import re, genanki` at module
 # top with no guard (build_apkg.py:11), so an interpreter without genanki cannot
 # import build_deck at all. Only TestGate needs build_deck; every other class in

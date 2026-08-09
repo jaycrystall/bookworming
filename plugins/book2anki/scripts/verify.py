@@ -19,6 +19,16 @@ invalidates a verdict; editing a definition always does. An override is stored
 under the same hash, which gives it the property an override should have — it
 expires the moment the card it excused is changed.
 
+`--emit` writes the cold text the checker sees, `verify/pending.cards`, and a
+companion the checker never sees, `verify/pending.keys.json`, mapping each
+emitted word to the `card_hash` it had at that moment. `--accept` trusts
+neither the verdicts file nor the current card text alone: it only stores a
+verdict when the word's *current* hash still matches what was emitted. If the
+card was edited in between, or the companion file is missing or does not
+mention the word, the verdict is skipped and reported rather than guessed onto
+whatever text happens to be there now — that guess is exactly how an `ok`
+lands on unchecked text, or a `factual` finding outlives the defect it named.
+
 Stdlib only.
 """
 # Drop this dir from sys.path so it can't shadow stdlib. See build_deck.py.
@@ -44,9 +54,12 @@ def _load(name):
 # Everything build computes rather than the writer. These fields are filled
 # in (or overwritten) at build time — some rejected from writer input
 # upstream, others simply recomputed by build_apkg.py regardless of what a
-# writer set — so none of them can be part of a card's identity.
+# writer set — so none of them can be part of a card's identity. Cloze_On is
+# NOT here: build_deck.enrich only fills it in when the writer left it blank
+# (`if not c.get("Cloze_On")`), so a writer-set value survives untouched and
+# is genuine writer content, not something build computes regardless of input.
 COMPUTED = ("Book_Sentence", "Book_Sentence_2", "Stat_First", "Stat_Freq",
-            "Register_Verdict", "Cloze_On", "Cloze_Front", "Cloze_Source")
+            "Register_Verdict", "Cloze_Front", "Cloze_Source")
 
 SEVERITIES = ("factual", "questionable", "stylistic")
 BLOCKS = ("factual",)
@@ -59,6 +72,13 @@ def card_hash(card):
     carrying e.g. Collocations="" hashes the same as one where Collocations
     is absent altogether — both mean the same thing and render identically,
     and an edit that merely drops an empty field must not look like a change.
+
+    Deliberately covers more fields than SHOWN below: Book_Ref and Tags are
+    never shown to the checker, but editing either still changes this hash and
+    invalidates a verdict. That is the safe direction — a verdict can go stale
+    on a field the checker never saw, but it can never be re-used on writer
+    content that changed unnoticed. Do not "fix" this by widening COMPUTED to
+    match SHOWN; that would move identity the unsafe way.
     """
     parts = []
     for field in sorted(k for k in card
@@ -91,6 +111,70 @@ def save_store(path, store):
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(store, fh, ensure_ascii=False, indent=1, sort_keys=True)
         fh.write("\n")
+
+
+def keys_path(book_dir):
+    """Beside pending.cards, but never shown to the checker.
+
+    Maps each emitted word to the card_hash it had at emit time, so --accept
+    can tell a verdict about unchanged text from a verdict about text nobody
+    checked.
+    """
+    return os.path.join(book_dir, "verify", "pending.keys.json")
+
+
+def load_keys(path):
+    """None means "no emit record at all" — distinct from an empty {}, which
+    would silently treat every word as absent one at a time instead of saying
+    so once."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+
+
+def save_keys(path, keys):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(keys, fh, ensure_ascii=False, indent=1, sort_keys=True)
+        fh.write("\n")
+
+
+def apply_verdicts(verdicts, by_word, book_dir):
+    """Store each verdict under the hash the word had when it was emitted.
+
+    A verdict is stored only when the card's current card_hash still equals
+    what pending.keys.json recorded at emit time. Anything else — the card
+    edited since, the companion file missing, or the word simply absent from
+    it (a hand-written verdicts file, say) — is skipped rather than guessed
+    onto whatever text happens to be there now.
+
+    Returns (touched, blocked, skipped): the store files written (already
+    saved), how many stored verdicts carry a blocking finding, and
+    [(word, reason)] for everything that was not stored.
+    """
+    keys = load_keys(keys_path(book_dir))
+    touched, skipped, blocked = {}, [], 0
+    for word, findings in verdicts.items():
+        c = by_word[word]
+        current = card_hash(c)
+        if keys is None or word not in keys:
+            skipped.append((word, "no emit record for this word — re-emit and "
+                                   "check it again"))
+            continue
+        if keys[word] != current:
+            skipped.append((word, "the card changed after being sent for "
+                                   "checking — re-emit and check it again"))
+            continue
+        p = store_path(book_dir, slice_of(c))
+        store = touched.setdefault(p, load_store(p))
+        store[current] = {"word": c["Word"], "findings": findings, "override": None}
+        if any(f["severity"] in BLOCKS for f in findings):
+            blocked += 1
+    for p, store in touched.items():
+        save_store(p, store)
+    return touched, blocked, skipped
 
 
 def blocking(store, card):
@@ -188,7 +272,10 @@ def main():
     cards = ci.load_cards(os.path.join(root, "cards"))
     by_word = {c["Word"].strip().lower(): c for c in cards}
 
-    if a.emit:
+    if a.emit is not None:
+        if a.emit <= 0:
+            sys.exit(f"--emit needs a positive count, got {a.emit} "
+                     f"(default is 40; omit the value to use it)")
         todo = pending(cards, root)[:a.emit]
         if not todo:
             print("nothing to verify — every card has a verdict for its current text",
@@ -201,6 +288,11 @@ def main():
                      "#   = <word>\n#   ok\n# or one line per finding:\n"
                      "#   factual|questionable|stylistic  <what is wrong, and why>\n\n")
             fh.write("\n\n".join(render_card(c) for c in todo) + "\n")
+        # Not shown to the checker — pending.cards stays exactly as cold as it
+        # was. This is how --accept tells "still the text I checked" from
+        # "edited since", instead of guessing from whatever text is current.
+        keys = {c["Word"].strip().lower(): card_hash(c) for c in todo}
+        save_keys(keys_path(root), keys)
         print(f"{len(todo)} card(s) -> {out}", file=sys.stderr)
         return 0
 
@@ -210,19 +302,18 @@ def main():
         unknown = [w for w in verdicts if w not in by_word]
         if unknown:
             sys.exit(f"not cards in this book: {', '.join(sorted(unknown)[:5])}")
-        touched = {}
-        for word, findings in verdicts.items():
-            c = by_word[word]
-            p = store_path(root, slice_of(c))
-            store = touched.setdefault(p, load_store(p))
-            store[card_hash(c)] = {"word": c["Word"], "findings": findings,
-                                   "override": None}
-        for p, store in touched.items():
-            save_store(p, store)
-        blocked = sum(1 for w, f in verdicts.items()
-                      if any(x["severity"] in BLOCKS for x in f))
-        print(f"{len(verdicts)} verdict(s) recorded in {len(touched)} file(s); "
+        touched, blocked, skipped = apply_verdicts(verdicts, by_word, root)
+        recorded = len(verdicts) - len(skipped)
+        print(f"{recorded} verdict(s) recorded in {len(touched)} file(s); "
               f"{blocked} card(s) now block the build", file=sys.stderr)
+        if skipped:
+            print(f"{len(skipped)} verdict(s) skipped (not stored) — these "
+                  f"cards changed after being sent for checking, or were never "
+                  f"emitted, and need re-emitting before their verdicts can be "
+                  f"accepted:", file=sys.stderr)
+            for w, reason in sorted(skipped):
+                print(f"  {w}: {reason}", file=sys.stderr)
+            return 1
         return 0
 
     if a.override:
