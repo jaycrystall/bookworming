@@ -96,6 +96,7 @@ Make a directory for the book, put your own EPUB in it as `book.epub`, then:
 /book2anki:select accept <file>    read your marks back
 /book2anki:process                 regroup by chapter, pick quotes, build the plan
 /book2anki:generate                write the cards, one slice per context
+/book2anki:verify                  an independent reader checks the cards
 /book2anki:build                   compile the .apkg
 ```
 
@@ -117,6 +118,7 @@ separate times.
 | `/book2anki:process` | after each batch | seconds |
 | `/book2anki:generate` | the dispatcher | cheap; the slices it launches are not |
 | `/book2anki:create` | one slice | the expensive step, in its own context |
+| `/book2anki:verify` | before every build | one pass per card, ever — verdicts are cached |
 | `/book2anki:build` | constantly | seconds |
 | `/book2anki:check` | any time | seconds — audits detection over a whole shelf; `--expect expected.tsv` checks a curated regression corpus for drift |
 
@@ -549,7 +551,7 @@ new book.
 book2anki/
 ├── commands/          the four slash commands
 ├── skills/book2anki/
-│   ├── SKILL.md       workflow and the two hard rules
+│   ├── SKILL.md       workflow and the four rules
 │   └── reference/     card spec, writing standards, pipeline notes
 ├── scripts/
 │   ├── doctor.py      dependency and book-directory checks

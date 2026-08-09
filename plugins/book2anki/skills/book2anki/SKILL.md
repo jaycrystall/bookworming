@@ -24,7 +24,7 @@ automatic reveal would have to be driven by a tag you maintain by hand, and the
 pipeline does not touch your collection. Search for the word in the browser when
 you want it.
 
-## Three rules
+## Four rules
 
 **Never write the book's own sentences into `cards/`.** Quotes are pulled from
 the user's own EPUB at build time, and only from the chapter where the word
@@ -40,6 +40,11 @@ do not choose words, order or batch size. Where something is genuinely
 undecidable, report both options and hand the choice back rather than picking
 quietly.
 
+**The writer never checks its own work.** Cards are verified in a separate
+context that is shown the card and nothing else — no profile, no book quote, no
+writing standards. If you wrote a slice, you do not verify it in the same reply,
+and you do not soften a finding because you can see why the writer said it.
+
 ## The steps
 
 Each is one file, read when that step runs. Do not load them in advance.
@@ -51,8 +56,9 @@ Each is one file, read when that step runs. Do not load them in advance.
 /book2anki:process    after each batch   steps/3-process.md
 /book2anki:generate   the dispatcher     steps/4-generate.md
 /book2anki:create     one slice          steps/generate-slice.md
-/book2anki:build      any time           steps/5-build.md
-/book2anki:check      any time           steps/6-check.md
+/book2anki:verify     before every build steps/5-verify.md
+/book2anki:build      any time           steps/6-build.md
+/book2anki:check      any time           steps/7-check.md
 ```
 
 Two sizes, and neither is a property of a book: a **vetting batch** is 100 words,

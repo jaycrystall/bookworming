@@ -1,0 +1,67 @@
+# Step 5 — verify
+
+```bash
+python3 <plugin>/scripts/verify.py --config book.toml --emit 40
+```
+
+Writes `verify/pending.cards`: finished cards, shown cold. Read that file and
+reply into `verify/pending.verdicts`, then:
+
+```bash
+python3 <plugin>/scripts/verify.py --config book.toml --accept verify/pending.verdicts
+```
+
+## What you are doing
+
+Checking whether each card is **true**. You are not its author, and you must not
+behave like one: do not rewrite anything, do not suggest better phrasing, do not
+comment on how a definition reads. The deck teaches words the reader does not
+know, which is exactly the condition under which they cannot catch a card that
+is wrong. You are the only reader who will ever see it who could.
+
+You are shown the headword and the card. You are not shown the profile, the
+sentence from the book, or the writing standards — deliberately. A checker
+holding the style guide reports style, and style disagreements are numerous
+enough to bury the few factual ones that justify this pass.
+
+## The reply format
+
+One block per word, in the order given:
+
+```
+= fret
+ok
+
+= notion
+factual  The register block says the transitive form is dated since about 1900; current corpora show ordinary transitive use throughout the twentieth century.
+questionable  'stew' is listed as a synonym without the distinction note the other entries carry.
+```
+
+`ok` when you find nothing. Otherwise one line per finding, opening with exactly
+one of the severities below — the whole finding on that one line, however long;
+`verify.py` reads every non-blank line as either a new word marker or a new
+finding, so a wrapped or indented continuation is parsed as a malformed finding,
+not as more text of the one above it:
+
+| severity | means | effect |
+|---|---|---|
+| `factual` | something in the card is false | **blocks the build** |
+| `questionable` | you doubt it and cannot settle it | recorded, does not block |
+| `stylistic` | it reads poorly but is true | recorded, does not block |
+
+## The bar for `factual`
+
+Name what is false and why. "The definition seems off" is not a finding — it
+cannot be acted on and it stops a build. If you cannot state the claim, the
+severity is `questionable`.
+
+Be especially careful before calling a definition wrong: you cannot see the
+book, and a card may correctly define the secondary sense the novel uses while
+looking wrong against the primary one. If that is a live possibility, say so in
+a `questionable` line rather than blocking on it.
+
+## What to report
+
+How many cards you read, how many were clean, and every `factual` finding with
+its word. Say plainly if a run produced no factual findings — that is the
+expected result, not a failure to look.

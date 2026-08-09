@@ -1,4 +1,4 @@
-# Step 5 — build
+# Step 6 — build
 
 ```bash
 python3 <plugin>/scripts/build_deck.py --config book.toml --preview out/preview.html

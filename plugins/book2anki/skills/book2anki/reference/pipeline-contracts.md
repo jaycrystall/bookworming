@@ -27,6 +27,9 @@ happen.
 | `plan.md` | plan | rendered view, rewritten on every change |
 | `<slice>.txt` | the card writer | the compact card format, see `cards_from_text.py` |
 | `cards/<ch>/slice-NN.py` | cards_from_text | `CARDS: list[dict]`, generated, never hand-edited |
+| `verify/pending.cards` | verify | one cold card block per word |
+| `verify/pending.verdicts` | the checker | `= word`, then `ok` or `<severity>  <claim>` |
+| `gen/<ch>/slice-NN.verdicts.json` | verify | `{card_hash: {word, findings[], override}}` |
 | `out/<prefix>.apkg` | build_deck | the deck |
 
 ## state.log
@@ -58,6 +61,7 @@ They are not a judgement, they are the range that was asked for; widening
 | `process.py` | state.log, profile.json, epub | gen/ tree, plan.tsv | stdlib |
 | `plan.py` | plan.tsv | claimed rows, plan.md | stdlib |
 | `cards_from_text.py` | `<slice>.txt`, profile.json | cards module | stdlib |
+| `verify.py` | cards/, verdict store | pending.cards / verdict files | stdlib |
 | `build_deck.py` | cards/, epub, book.toml | .apkg, previews | genanki |
 | `check.py` | a directory of epubs | a report | stdlib |
 | `book_source.py` | epub | `Unit(index, label, text, group)` | stdlib |

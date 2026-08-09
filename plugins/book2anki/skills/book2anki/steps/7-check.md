@@ -1,4 +1,4 @@
-# Step 6 — check
+# Step 7 — check
 
 ```bash
 python3 <plugin>/scripts/check.py <directory of epubs>

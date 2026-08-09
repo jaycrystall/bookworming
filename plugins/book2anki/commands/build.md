@@ -5,7 +5,7 @@ argument-hint: "[--no-quotes] [--strict] [--flat]"
 
 Use the `book2anki` skill.
 
-Read `${CLAUDE_PLUGIN_ROOT}/skills/book2anki/steps/5-build.md` and follow it.
+Read `${CLAUDE_PLUGIN_ROOT}/skills/book2anki/steps/6-build.md` and follow it.
 That file is the single description of this step; everything it needs — the
 command line, the flags, what to report — lives there, so this one stays thin
 and the two cannot drift apart.
