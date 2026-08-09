@@ -123,15 +123,37 @@ def keys_path(book_dir):
     return os.path.join(book_dir, "verify", "pending.keys.json")
 
 
+def emit_keys(cards):
+    """The mapping --emit writes and --accept reads back.
+
+    It lives in one function so the two halves cannot drift apart. A test that
+    built this mapping by hand would keep passing if --emit changed how it keys
+    a word — and the binding would then be broken in production while the suite
+    stayed green, which is exactly the failure the binding exists to prevent.
+
+    Words are keyed lowercased and stripped because that is what
+    `parse_verdicts` produces from a `= word` header.
+    """
+    return {c["Word"].strip().lower(): card_hash(c) for c in cards}
+
+
 def load_keys(path):
     """None means "no emit record at all" — distinct from an empty {}, which
     would silently treat every word as absent one at a time instead of saying
-    so once."""
+    so once.
+
+    A file that exists but will not parse is neither: treating damage as "no
+    record" would skip every verdict for a reason that misdescribes what
+    happened, so it is raised instead.
+    """
     try:
         with open(path, encoding="utf-8") as fh:
             return json.load(fh)
     except (FileNotFoundError, NotADirectoryError):
         return None
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path} exists but is not readable JSON ({e}). "
+                         f"Delete it and run --emit again.") from None
 
 
 def save_keys(path, keys):
@@ -291,8 +313,7 @@ def main():
         # Not shown to the checker — pending.cards stays exactly as cold as it
         # was. This is how --accept tells "still the text I checked" from
         # "edited since", instead of guessing from whatever text is current.
-        keys = {c["Word"].strip().lower(): card_hash(c) for c in todo}
-        save_keys(keys_path(root), keys)
+        save_keys(keys_path(root), emit_keys(todo))
         print(f"{len(todo)} card(s) -> {out}", file=sys.stderr)
         return 0
 
@@ -302,7 +323,10 @@ def main():
         unknown = [w for w in verdicts if w not in by_word]
         if unknown:
             sys.exit(f"not cards in this book: {', '.join(sorted(unknown)[:5])}")
-        touched, blocked, skipped = apply_verdicts(verdicts, by_word, root)
+        try:
+            touched, blocked, skipped = apply_verdicts(verdicts, by_word, root)
+        except ValueError as e:
+            sys.exit(str(e))
         recorded = len(verdicts) - len(skipped)
         print(f"{recorded} verdict(s) recorded in {len(touched)} file(s); "
               f"{blocked} card(s) now block the build", file=sys.stderr)

@@ -159,9 +159,13 @@ class TestApplyVerdicts(unittest.TestCase):
         self.by_word = {"fret": self.c}
 
     def _emit_keys(self, d, card_obj):
-        """Stand in for `--emit`: write the companion file for one word."""
-        verify.save_keys(verify.keys_path(d),
-                         {"fret": verify.card_hash(card_obj)})
+        """Write the companion file the way `--emit` does.
+
+        Goes through `verify.emit_keys` rather than building the mapping here:
+        a hand-built one would keep these tests green if --emit changed how it
+        keys a word, while real accepts silently skipped everything.
+        """
+        verify.save_keys(verify.keys_path(d), verify.emit_keys([card_obj]))
 
     def test_verdict_for_an_unchanged_card_is_stored(self):
         with tempfile.TemporaryDirectory() as d:
@@ -199,6 +203,51 @@ class TestApplyVerdicts(unittest.TestCase):
             self.assertIn("no emit record", skipped[0][1])
             store = verify.load_store(verify.store_path(d, "ch03/slice-01"))
             self.assertEqual(store, {})
+
+
+class TestEmitKeys(unittest.TestCase):
+    """The half of the binding that --emit owns.
+
+    TestApplyVerdicts covers what --accept does with the companion file. These
+    cover that --emit writes the file --accept expects: without them the two
+    halves could disagree and every test above would still pass.
+    """
+
+    def test_keys_are_spelled_the_way_a_verdict_header_parses(self):
+        c = card(Word="  Fret  ")
+        parsed = list(verify.parse_verdicts(f"= {c['Word']}\nok\n"))
+        self.assertEqual(list(verify.emit_keys([c])), parsed,
+                         "a word emitted one way and parsed another never matches")
+
+    def test_the_value_is_the_cards_hash_at_emit_time(self):
+        c = card()
+        self.assertEqual(verify.emit_keys([c])["fret"], verify.card_hash(c))
+
+    def test_an_untouched_emitted_card_survives_the_round_trip(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = card(Word="Fret"); c["_src"] = "ch03/slice-01.py"
+            verify.save_keys(verify.keys_path(d), verify.emit_keys([c]))
+            verdicts = verify.parse_verdicts("= Fret\nok\n")
+            _, _, skipped = verify.apply_verdicts(verdicts, {"fret": c}, d)
+            self.assertEqual(skipped, [],
+                             "emit then accept, with no edit between, must store")
+
+
+class TestLoadKeys(unittest.TestCase):
+    def test_a_missing_file_reads_as_no_record(self):
+        self.assertIsNone(verify.load_keys("/nonexistent/verify/pending.keys.json"))
+
+    def test_a_damaged_file_raises_rather_than_posing_as_no_record(self):
+        """Damage must not be silently reported as "never emitted" — that reason
+        would misdescribe what happened and send the reader to re-emit blind."""
+        with tempfile.TemporaryDirectory() as d:
+            p = verify.keys_path(d)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write('{"fret": "truncated')
+            with self.assertRaises(ValueError) as caught:
+                verify.load_keys(p)
+            self.assertIn("--emit again", str(caught.exception))
 
 
 # build_deck.py loads build_apkg.py, which does `import re, genanki` at module
