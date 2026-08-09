@@ -1,6 +1,6 @@
 {
   "name": "book2anki",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Turn an English book into a graded Anki deck with Russian translations: profile the text, vet the word list, write rich cards, build the deck.",
   "author": {
     "name": "Jenya Moskalev",
