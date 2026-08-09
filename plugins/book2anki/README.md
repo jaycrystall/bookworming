@@ -118,7 +118,7 @@ separate times.
 | `/book2anki:generate` | the dispatcher | cheap; the slices it launches are not |
 | `/book2anki:create` | one slice | the expensive step, in its own context |
 | `/book2anki:build` | constantly | seconds |
-| `/book2anki:check` | any time | seconds — audits detection over a whole shelf |
+| `/book2anki:check` | any time | seconds — audits detection over a whole shelf; `--expect expected.tsv` catches drift |
 
 ### analyse
 

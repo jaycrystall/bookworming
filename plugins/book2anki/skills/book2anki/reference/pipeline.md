@@ -98,6 +98,12 @@ chapter useless for study — too few units, subsection-sized medians, one unit
 many times the median — and are deliberately not tuned against any particular
 set of books.
 
+`--expect expected.tsv` compares the run against committed numbers — method,
+unit count, median length per book — and exits non-zero on drift. The epubs are
+not in the repo; only what they produced is. Run it after touching
+`book_source.py`. When a detection change is deliberate, regenerate with
+`--write-expect` and say so in the commit message.
+
 ## fill_quotes.py
 
 `forms(word)` generates inflections including doubled consonants (`fretting`)
