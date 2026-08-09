@@ -78,6 +78,35 @@ not as more text of the one above it:
 | `questionable` | you doubt it and cannot settle it | recorded, does not block |
 | `stylistic` | it reads poorly but is true | recorded, does not block |
 
+## Coverage
+
+The bar below says how sure you must be. This says how much you must look at,
+and it is the half that goes wrong.
+
+**Reply with a block for every card you were given, in order, including the ones
+that are fine.** A word you simply do not mention is not recorded as anything —
+`--accept` stores what it is given, the card stays unverified, and `--status`
+counts the batch as progress. On the first run of this step a checker returned
+36 blocks for 40 cards and nothing anywhere said so; the four it dropped were
+indistinguishable from four it had never been sent.
+
+**Read the whole card before deciding, and check every block against every
+other one.** The commonest real defect in a generated card is not a wrong fact
+imported from outside — it is the card contradicting itself: a Register,
+Word_Family, Synonyms or False_Friends line asserting a restriction that the
+card's own examples, collocations or antonyms break. A definition calling a tank
+a *closed* container beside a collocation `a fish tank`. A Register line
+demanding an event as subject beside a collocation `signal one's intent`. Both
+are visible without leaving the card, and both survive a reader who checks the
+definition and stops.
+
+**`ok` is a real answer.** A pass that finds nothing has done its job; a finding
+manufactured to justify the pass costs a build and teaches the writer nothing.
+Do not stop at the first suspect line either — one card in this pipeline's own
+history returned four findings across four passes, each on a different block,
+because each checker reported the first thing it saw and went no further. It
+came back clean only when a checker was asked for all of it at once.
+
 ## The bar for `factual`
 
 Name what is false and why. "The definition seems off" is not a finding — it
@@ -91,6 +120,8 @@ a `questionable` line rather than blocking on it.
 
 ## What to report
 
-How many cards you read, how many were clean, and every `factual` finding with
-its word. Say plainly if a run produced no factual findings — that is the
-expected result, not a failure to look.
+How many cards you read, **how many blocks you wrote**, how many were clean, and
+every `factual` finding with its word. The first two numbers must match, and
+reporting them is what makes a short reply visible at the moment it happens
+rather than three steps later. Say plainly if a run produced no factual findings
+— that is the expected result, not a failure to look.
