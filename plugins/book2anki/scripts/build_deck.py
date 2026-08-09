@@ -43,6 +43,7 @@ fq = _load("fill_quotes")
 st = _load("add_stats")
 rn = _load("build_apkg")
 ci = _load("cards_io")
+vf = _load("verify")
 load_cards = ci.load_cards          # re-exported: callers and tests are unchanged
 
 VERDICTS = "safe to use / use with care / recognition only / mixed"
@@ -76,6 +77,21 @@ def lint(cards):
                 err(f"{f} is set in the source — book text must not be stored in cards/")
     print(f"  {bad} problem(s)", file=sys.stderr)
     return bad
+
+
+def gate(cards, book_dir):
+    """Cards whose current text carries an unresolved factual finding.
+
+    Unverified is not blocked — `verify.py --status` is where that shows up.
+    What blocks is a checker having said, of this exact text, that something in
+    it is false, with nobody having answered.
+    """
+    out = []
+    for c in cards:
+        store = vf.load_store(vf.store_path(book_dir, vf.slice_of(c)))
+        for f in vf.blocking(store, c):
+            out.append((c["Word"], f["claim"]))
+    return out
 
 
 def enrich(cards, cfg, quotes=True, retag=True):
@@ -166,6 +182,16 @@ def main():
     print(f"{len(cards)} cards loaded", file=sys.stderr)
     if not cards: sys.exit("no cards found in cards/")
     if lint(cards) and a.strict: sys.exit("lint failed")
+
+    blocked = gate(cards, cfg["_dir"])
+    if blocked:
+        print(f"\n{len(blocked)} card(s) blocked by verification:", file=sys.stderr)
+        for word, claim in blocked[:20]:
+            print(f"  {word}: {claim}", file=sys.stderr)
+        if len(blocked) > 20:
+            print(f"  ... and {len(blocked) - 20} more", file=sys.stderr)
+        sys.exit("build refused. Fix the card, or record why the finding is wrong:\n"
+                 "    python3 scripts/verify.py --override <word> --reason \"...\"")
 
     enrich(cards, cfg, quotes=not a.no_quotes)
 

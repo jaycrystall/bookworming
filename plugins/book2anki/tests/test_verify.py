@@ -147,3 +147,32 @@ class TestPending(unittest.TestCase):
             self.assertEqual(verify.pending([c], d), [])
             c["Definition_EN"] = "Edited."
             self.assertEqual(len(verify.pending([c], d)), 1)
+
+
+bd = load("build_deck")
+
+
+class TestGate(unittest.TestCase):
+    def test_clean_book_does_not_block(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = card(); c["_src"] = "ch03/slice-01.py"
+            verify.save_store(verify.store_path(d, "ch03/slice-01"),
+                              {verify.card_hash(c): {"word": "fret", "findings": [],
+                                                     "override": None}})
+            self.assertEqual(bd.gate([c], d), [])
+
+    def test_factual_finding_is_reported_with_its_claim(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = card(); c["_src"] = "ch03/slice-01.py"
+            verify.save_store(verify.store_path(d, "ch03/slice-01"),
+                              {verify.card_hash(c): {
+                                  "word": "fret", "override": None,
+                                  "findings": [{"severity": "factual",
+                                                "claim": "not dated since 1900"}]}})
+            got = bd.gate([c], d)
+            self.assertEqual(got, [("fret", "not dated since 1900")])
+
+    def test_unverified_cards_do_not_block(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = card(); c["_src"] = "ch03/slice-01.py"
+            self.assertEqual(bd.gate([c], d), [])
