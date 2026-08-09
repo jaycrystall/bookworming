@@ -149,9 +149,12 @@ ever as good as the shelf you point it at. The invocation that gives a regressio
 signal — with `--expect` — is in *Before you ship*; `dev/README.md` explains the
 baseline.
 
-## Known doc drift
+## When docs and code disagree
 
-`reference/pipeline.md` and `reference/pipeline-contracts.md` predate the current
-ledger in places — they mention `known.words` and `vet/<level>/batch-NN.words`, while
-the code writes `state.log` and `batches/NN.words`. The script docstrings are
-authoritative; fix the reference file when you touch the area.
+**The script docstrings are authoritative.** Each opens with its command lines
+and the problem it exists to solve; that is the contract the skill reads, so keep
+it current and fix the reference file when you touch the area.
+
+`known.words` still appears in `state.py` and `select.py`. That is not drift —
+it is the one-time migration from the old flat list, and it is documented as
+such.

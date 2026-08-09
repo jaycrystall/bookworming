@@ -140,18 +140,6 @@ apply here too.
 defensible option: a `[tool] ipa_overrides` file the *user* owns, empty by
 default, so the exception list is not shipped opinion.
 
-## P4 — `CLAUDE.md`'s "Known doc drift" section is itself stale
-
-It says `reference/pipeline.md` and `reference/pipeline-contracts.md` still
-mention `known.words` and `vet/<level>/batch-NN.words`. They do not — both use
-the current names (`state.log`, `batches/`). The drift was fixed and the note
-describing it was not.
-
-`known.words` does still appear in `state.py` and `select.py`, but only as the
-one-time migration path, which is correct and documented as such.
-
-**Fix:** delete the section. Ready to do, needs nothing.
-
 ## P4 — two stages count different things under the same name
 
 - `select --emit` printed `7 carry a flag` beside a file that annotates sixteen
