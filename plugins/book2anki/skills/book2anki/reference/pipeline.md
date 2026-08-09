@@ -98,11 +98,26 @@ chapter useless for study — too few units, subsection-sized medians, one unit
 many times the median — and are deliberately not tuned against any particular
 set of books.
 
-`--expect expected.tsv` compares the run against committed numbers — method,
-unit count, median length per book — and exits non-zero on drift. The epubs are
-not in the repo; only what they produced is. Run it after touching
-`book_source.py`. When a detection change is deliberate, regenerate with
-`--write-expect` and say so in the commit message.
+`--expect expected.tsv` compares the run against a committed regression
+corpus — method, unit count, median length per book — and exits non-zero on
+drift. Run it after touching `book_source.py`.
+
+`expected.tsv` is a **curated** corpus, not a mirror of any shelf: every
+entry either stressed the scorer (a suspicious split, or a close call it
+could not honestly separate) or is kept as a control for a structural
+extreme or a detection method no other entry covers. A hundred books that
+split cleanly and unremarkably are deliberately left out — they would only
+exercise the same code path a hundred times, which teaches nothing a single
+example does not already show. A book a run scans that has no row in
+`expected.tsv` is therefore *unpinned*, not untested; that is the ordinary
+case for a curated corpus, so it is reported as one summary line rather than
+one line per book. To pin a book deliberately, add its EPUB to the corpus
+directory and regenerate with `--write-expect`, keep only the new row
+alongside the existing ones (do not let a full-shelf run overwrite the
+curation), and say in the commit message which book was added and why it
+earns a place. The epubs themselves are never committed, only what they
+produced — keyed on the first 12 hex characters of the file's own SHA-256,
+so a rename or a folder move never loses a book's baseline.
 
 ## fill_quotes.py
 

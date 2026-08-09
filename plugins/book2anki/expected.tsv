@@ -1,0 +1,36 @@
+# key	title	method	units	median
+# Curated regression corpus for chapter detection — not the whole shelf.
+# Every book here either stressed the scorer (a suspicious split or a close
+# call it could not honestly separate) or was kept as a control for a
+# structural extreme or a detection method no other entry covers. Books that
+# split cleanly and unremarkably are deliberately absent: a hundred of them
+# test the same path a hundred times.
+# `key` is the first 12 hex characters of the file's SHA-256.
+c546b6813c4e	Basic Exercises for Competitive Progra	headings-h3	3	1127
+52df4e7ea461	Bridging the Soft Skills Gap	spine	10	4827
+c236786df6e1	Competitive Programming Guide: Learnin	auto-pattern[W W,]	15	3983
+f88bf62553a6	Computer science	spine	9	24722
+5a8eb9201b46	Dive Into Refactoring (Java)	spine	56	351
+a89e71b24438	From Culture to Code - Leading Softwar	spine	3	16288
+efcbabdb1ed0	Grasp	toc	12	9906
+9296ef262f0f	Having Difficult Conversations	headings-h1	5	4061
+69e0351221a3	Humans	headings-h1	30	2719
+30dc10ca7df1	I Beg to Differ	headings-h1	13	4802
+4a670065cbdf	Infinite Jest	spine	33	15241
+52b390f3f5f3	Joy of Agility	spine	116	511
+4d4c2cd4548c	Linked	spine	12	5350
+fc05a2155eef	Office Meta Game	headings-h2	4	3481
+a51a9fa9bb3e	Powerful Command-Line Applications in 	spine	95	1151
+c9d60a6ab848	Practical A/B Testing (for True Epub)	spine	43	861
+3c0f3f3b7f22	Practices of an Agile Developer	headings-h1	11	4899
+3d28c4819884	Product Engineering with AI	headings-h1	17	2929
+7e7263bdff58	Python Brain Teasers	spine	23	335
+64a334e0fbbd	SQL Antipatterns, Volume 1	headings-h1	34	2995
+fbafc72f6ba9	Software++: Must-Have Skills for Softw	auto-pattern[W #N:]	21	747
+036dc55054cc	The Complete Witcher	spine	139	3700
+b6a6117658cc	The Discomfort Zone	spine	10	4683
+d6c432267a0f	The LinkedIn® Branding Book	spine	17	1397
+9d6118971b9b	The Power of STAR Method	headings-h2	37	620
+71468a9d5980	The Productive Programmer	spine	63	632
+43913b45823e	The Ultimate LinkedIn Messaging Guide	toc	29	894
+f58e74ddf899	Unix as IDE	headings-h1	7	1291

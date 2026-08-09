@@ -68,6 +68,50 @@ class TestRoundTrip(unittest.TestCase):
                 check.load_expected(p)
 
 
+class TestMatchExpected(unittest.TestCase):
+    def test_unpinned_books_are_one_summary_not_one_per_book(self):
+        # A curated golden file pins only a handful of books. A run over a
+        # much larger shelf must summarise the rest as a single "unpinned"
+        # count, not report each of them individually — that used to bury
+        # the drift/no-drift verdict under one line per unpinned book.
+        exp = {"k1": {"title": "Pinned Book", "method": "toc",
+                      "units": 10, "median": 1000}}
+        seen = {
+            "k1": {"title": "Pinned Book", "method": "toc",
+                   "units": 10, "median": 1000},
+            "k2": {"title": "Unpinned A", "method": "spine",
+                   "units": 5, "median": 500},
+            "k3": {"title": "Unpinned B", "method": "spine",
+                   "units": 6, "median": 600},
+            "k4": {"title": "Unpinned C", "method": "spine",
+                   "units": 7, "median": 700},
+        }
+        drifted, unpinned, missing = check.match_expected(seen, exp)
+        self.assertEqual(drifted, [])
+        self.assertEqual(missing, [])
+        # One collection, not one print call per book: three unpinned books
+        # collapse to a single list of length 3, ready for a single summary
+        # line ("3 scanned book(s) are not pinned in ...").
+        self.assertEqual(len(unpinned), 3)
+        self.assertEqual(unpinned, ["Unpinned A", "Unpinned B", "Unpinned C"])
+
+    def test_pinned_book_still_compared_for_drift(self):
+        exp = {"k1": {"title": "Pinned Book", "method": "toc",
+                      "units": 10, "median": 1000}}
+        seen = {"k1": {"title": "Pinned Book", "method": "spine",
+                       "units": 10, "median": 1000}}
+        drifted, unpinned, missing = check.match_expected(seen, exp)
+        self.assertEqual(unpinned, [])
+        self.assertEqual(len(drifted), 1)
+        self.assertEqual(drifted[0][0], "Pinned Book")
+
+    def test_missing_book_reported_by_title(self):
+        exp = {"k1": {"title": "Never Scanned", "method": "toc",
+                      "units": 10, "median": 1000}}
+        drifted, unpinned, missing = check.match_expected({}, exp)
+        self.assertEqual(missing, ["Never Scanned"])
+
+
 class TestContentKey(unittest.TestCase):
     def test_stable_for_same_bytes(self):
         with tempfile.TemporaryDirectory() as d:

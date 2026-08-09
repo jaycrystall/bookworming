@@ -128,6 +128,34 @@ def compare(name, obs, exp):
     return drift
 
 
+def match_expected(seen, exp):
+    """Compare every scanned book against the golden file.
+
+    `expected.tsv` is a curated corpus, not a mirror of the shelf: most books
+    a run scans are expected to have no entry in it at all. That case
+    (`unpinned`) is therefore summarised once, the same shape as `missing`
+    below it, rather than reported per book — a hundred cleanly-splitting
+    books scanned against a 28-book corpus should not bury the one line that
+    matters (drift, or none) under a hundred "not in expected.tsv" lines.
+
+    Returns (drifted, unpinned, missing):
+      drifted  — [(title, [drift descriptions])] for books whose numbers moved
+      unpinned — titles this run scanned that have no golden entry
+      missing  — titles in the golden file that this run did not scan
+    """
+    drifted, unpinned = [], []
+    for key, obs in sorted(seen.items(), key=lambda kv: kv[1]["title"]):
+        title = obs["title"]
+        if key not in exp:
+            unpinned.append(title)
+            continue
+        d = compare(title, obs, exp[key])
+        if d:
+            drifted.append((title, d))
+    missing = sorted(exp[k]["title"] for k in exp if k not in seen)
+    return drifted, unpinned, missing
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("paths", nargs="+", help="epub files, globs, or a directory")
@@ -219,15 +247,12 @@ def main():
     drifted = []
     if a.expect:
         exp = load_expected(a.expect)
-        for key, obs in sorted(seen.items(), key=lambda kv: kv[1]["title"]):
-            title = obs["title"]
-            if key not in exp:
-                print(f"\n? {title}: not in {a.expect} — add it with --write-expect")
-                continue
-            d = compare(title, obs, exp[key])
-            if d:
-                drifted.append((title, d))
-        missing = sorted(exp[k]["title"] for k in exp if k not in seen)
+        drifted, unpinned, missing = match_expected(seen, exp)
+        if unpinned:
+            print(f"\n? {len(unpinned)} scanned book(s) are not pinned in {a.expect} "
+                  f"(a curated corpus does not cover every book on the shelf — this is "
+                  f"expected, not a problem; add one deliberately with --write-expect "
+                  f"if it belongs): " + ", ".join(unpinned[:5]))
         if missing:
             print(f"\n? {len(missing)} book(s) in {a.expect} were not scanned: "
                   + ", ".join(missing[:5]))
