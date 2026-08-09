@@ -23,7 +23,9 @@ def load_cards(cards_dir):
         mod = importlib.util.module_from_spec(sp)
         sys.modules.setdefault("cards_" + key, mod)
         try: sp.loader.exec_module(mod)
-        except SystemExit: continue
+        except SystemExit:
+            print(f"  {os.path.relpath(path, cards_dir)}: module called exit; harvesting cards anyway",
+                  file=sys.stderr)
         for c in getattr(mod, "CARDS", []):
             c = dict(c); c["_src"] = os.path.relpath(path, cards_dir)
             w = c["Word"].strip().lower()

@@ -46,13 +46,18 @@ class TestLoadCards(unittest.TestCase):
             self.assertEqual(len(got), 1)
             self.assertEqual(got[0]["Definition_EN"], "first")
 
-    def test_skips_modules_that_call_exit(self):
+    def test_harvests_cards_even_if_module_exits(self):
+        """A module that defines CARDS and then calls sys.exit() should still have its cards harvested."""
         with tempfile.TemporaryDirectory() as d:
-            write_module(d, "good.py", 'CARDS = [dict(Word="hello", Definition_EN="greeting")]\n')
-            write_module(d, "bad.py", 'import sys; sys.exit(1)\n')
+            write_module(d, "a.py", '''
+                CARDS = [dict(Word="defined", Definition_EN="before exit")]
+                import sys; sys.exit(0)
+            ''')
+            write_module(d, "b.py", 'CARDS = [dict(Word="normal", Definition_EN="sibling")]\n')
             got = ci.load_cards(d)
-            self.assertEqual(len(got), 1)
-            self.assertEqual(got[0]["Word"], "hello")
+            words = sorted([c["Word"] for c in got])
+            self.assertEqual(words, ["defined", "normal"])
+            self.assertEqual(len(got), 2)
 
 
 class TestStdlibOnly(unittest.TestCase):
