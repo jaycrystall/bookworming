@@ -1,7 +1,7 @@
 {
   "name": "book2anki",
   "version": "2.0.0",
-  "description": "Turn a book you are reading into a graded Anki vocabulary deck: profile the text, vet the word list, write rich cards, build the deck.",
+  "description": "Turn an English book into a graded Anki deck with Russian translations: profile the text, vet the word list, write rich cards, build the deck.",
   "author": {
     "name": "Jenya Moskalev",
     "url": "https://github.com/jaycrystall"

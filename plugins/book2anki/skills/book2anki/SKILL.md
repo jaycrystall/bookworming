@@ -5,9 +5,11 @@ description: Build a graded Anki vocabulary deck from a book the user is reading
 
 # book2anki
 
-Turns a book into a vocabulary deck aimed at one thing: **reading that book
-without a dictionary.** Recognition, not production. Ordered by the chapter a
-word first appears in, so a slice studied is a chapter unlocked.
+Turns an English book into a vocabulary deck with Russian translations, aimed
+at one thing: **reading that book without a dictionary.** Ordered by the chapter
+a word first appears in, so a slice studied is a chapter unlocked. The language
+pair is fixed — it is in the field names, the card templates and the script
+check, not in the config.
 
 ## Three rules
 

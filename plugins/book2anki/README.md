@@ -1,14 +1,19 @@
 # book2anki
 
 A Claude Code plugin that turns a book you are reading into a graded Anki
-vocabulary deck.
+vocabulary deck. **English books, Russian translations** — the card fields, the
+card templates and the script check are all built around that pair, and it is
+not a setting.
 
 It is built around one goal: **reading that particular book without a
-dictionary.** Every design decision follows from it. The deck is for
-recognition, not production. Words are ordered by the chapter where they first
-appear, so you can study a chapter's vocabulary and then read that chapter.
-Quotes come from the book itself, so the word arrives attached to the sentence
-you are about to meet.
+dictionary.** Every design decision follows from it. Words are ordered by the
+chapter where they first appear, so you can study a chapter's vocabulary and
+then read that chapter. Quotes come from the book itself, so the word arrives
+attached to the sentence you are about to meet.
+
+Reading a book in another language, or translating into another one, is a
+different plugin — `book_source.py` would carry over, but the CEFR wordlists,
+the transcription table and the morphology would not.
 
 ---
 
