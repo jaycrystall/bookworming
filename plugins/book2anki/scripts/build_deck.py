@@ -31,31 +31,11 @@ bs = _load("book_source")
 fq = _load("fill_quotes")
 st = _load("add_stats")
 rn = _load("build_apkg")
+ci = _load("cards_io")
+load_cards = ci.load_cards          # re-exported: callers and tests are unchanged
 
-LIST_FIELDS = ("Examples",)
 VERDICTS = "safe to use / use with care / recognition only / mixed"
 DEFAULT_CLOZE = {"levels": ["C1", "C2"], "tags": ["trap::"]}
-
-
-def load_cards(cards_dir):
-    """Every module under cards/, at any depth — v2 files them by chapter."""
-    out, seen = [], {}
-    for path in sorted(glob.glob(os.path.join(cards_dir, "**", "*.py"), recursive=True)):
-        if os.path.basename(path).startswith("_"): continue
-        key = re.sub(r"\W+", "_", os.path.relpath(path, cards_dir))[:-3]
-        mod = _load("cards_" + key, path)
-        for c in getattr(mod, "CARDS", []):
-            c = dict(c); c["_src"] = os.path.relpath(path, cards_dir)
-            w = c["Word"].strip().lower()
-            if w in seen:
-                print(f"  duplicate word {c['Word']!r}: {seen[w]} and {c['_src']}",
-                      file=sys.stderr)
-                continue
-            seen[w] = c["_src"]
-            for f in LIST_FIELDS:
-                if isinstance(c.get(f), (list, tuple)): c[f] = "\n".join(c[f])
-            out.append(c)
-    return out
 
 
 def lint(cards):
