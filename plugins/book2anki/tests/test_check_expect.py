@@ -20,23 +20,23 @@ class Fake:
 class TestCompare(unittest.TestCase):
     def test_agreement_is_silent(self):
         obs = {"method": "headings-h2", "units": 39, "median": 2100}
-        self.assertEqual(check.compare("Book", obs, dict(obs)), [])
+        self.assertEqual(check.compare(obs, dict(obs)), [])
 
     def test_method_change_is_drift(self):
         obs = {"method": "spine", "units": 39, "median": 2100}
         exp = {"method": "headings-h2", "units": 39, "median": 2100}
-        self.assertEqual(len(check.compare("Book", obs, exp)), 1)
-        self.assertIn("headings-h2", check.compare("Book", obs, exp)[0])
+        self.assertEqual(len(check.compare(obs, exp)), 1)
+        self.assertIn("headings-h2", check.compare(obs, exp)[0])
 
     def test_unit_count_change_is_drift(self):
         obs = {"method": "toc", "units": 13, "median": 1855}
         exp = {"method": "toc", "units": 115, "median": 232}
-        self.assertEqual(len(check.compare("Book", obs, exp)), 2)
+        self.assertEqual(len(check.compare(obs, exp)), 2)
 
     def test_median_tolerates_two_percent(self):
         exp = {"method": "toc", "units": 13, "median": 1000}
-        self.assertEqual(check.compare("B", {**exp, "median": 1015}, exp), [])
-        self.assertEqual(len(check.compare("B", {**exp, "median": 1300}, exp)), 1)
+        self.assertEqual(check.compare({**exp, "median": 1015}, exp), [])
+        self.assertEqual(len(check.compare({**exp, "median": 1300}, exp)), 1)
 
 
 class TestRoundTrip(unittest.TestCase):

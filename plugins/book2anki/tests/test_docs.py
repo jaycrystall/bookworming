@@ -3,9 +3,9 @@
 This file exists because they did not: the docs promised a 100-word vetting
 batch, with a reason attached, next to a template that shipped 300.
 """
-import os, re, tomllib, unittest
+import os, tomllib, unittest
 
-from _util import PLUGIN, read, load
+from _util import PLUGIN, read, read_root, load
 
 
 class TestBatchSize(unittest.TestCase):
@@ -28,11 +28,16 @@ class TestLanguagePair(unittest.TestCase):
 
     def test_plugin_readme_opening_names_the_pair(self):
         """The plugin README's opening paragraph must state the language pair."""
-        text = read("README.md")
-        # The opening paragraph is before the first --- section divider
-        opening = text.split("---")[0] if "---" in text else text[:1200]
+        opening = read("README.md").split("---")[0]
         self.assertIn("Russian", opening,
                       "README.md: opening paragraph must name the English-Russian pair")
+
+    def test_root_readme_names_the_pair(self):
+        """The root README is the marketplace's shop window — for most readers
+        it is the first and only page they see, and `read` resolves against the
+        plugin, so this one needs `read_root` and went uncovered without it."""
+        self.assertIn("Russian", read_root("README.md"),
+                      "root README.md must name the English-Russian pair")
 
     def test_skill_frontmatter_names_the_pair(self):
         """The SKILL.md frontmatter description is what Claude Code surfaces when

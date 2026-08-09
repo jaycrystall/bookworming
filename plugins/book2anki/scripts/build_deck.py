@@ -19,9 +19,9 @@ Needs genanki. Everything else is stdlib.
 # it. Siblings here are loaded by absolute path with importlib and never need
 # the directory on sys.path, so drop it rather than renaming around the clash.
 import os as _os, sys as _sys
-_HERE = _os.path.dirname(_os.path.abspath(__file__))
+_HERE = _os.path.realpath(_os.path.dirname(__file__))
 _sys.path[:] = [p for p in _sys.path
-                if _os.path.abspath(p or _os.getcwd()) != _HERE]
+                if _os.path.realpath(p or _os.getcwd()) != _HERE]
 del _os, _sys, _HERE
 
 import argparse, importlib.util, os, re, sys

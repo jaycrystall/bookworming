@@ -8,6 +8,10 @@ import importlib.util, os, sys
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(PLUGIN, "scripts")
+# The repository root, two levels above the plugin. `read` resolves against
+# PLUGIN, so read("README.md") is the *plugin* README — the root one needs
+# read_root, and forgetting that is why it went uncovered for several tasks.
+ROOT = os.path.dirname(os.path.dirname(PLUGIN))
 
 
 def load(name):
@@ -19,5 +23,13 @@ def load(name):
 
 
 def read(*parts):
+    """Relative to the plugin. read("README.md") is the plugin's own README."""
     with open(os.path.join(PLUGIN, *parts), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def read_root(*parts):
+    """Relative to the repository root — the marketplace manifest, the root
+    README, anything outside `plugins/`."""
+    with open(os.path.join(ROOT, *parts), encoding="utf-8") as fh:
         return fh.read()

@@ -25,9 +25,9 @@ Stdlib only.
 """
 # Drop this dir from sys.path so it can't shadow stdlib. See build_deck.py.
 import os as _os, sys as _sys
-_HERE = _os.path.dirname(_os.path.abspath(__file__))
+_HERE = _os.path.realpath(_os.path.dirname(__file__))
 _sys.path[:] = [p for p in _sys.path
-                if _os.path.abspath(p or _os.getcwd()) != _HERE]
+                if _os.path.realpath(p or _os.getcwd()) != _HERE]
 del _os, _sys, _HERE
 
 import argparse, glob, hashlib, importlib.util, os, statistics, sys
@@ -79,9 +79,11 @@ def diagnose(book):
 
 
 # ----------------------------------------------------------------- golden file
-# The books cannot be committed — they are copyrighted and large. The numbers
-# they produce can be, and that is enough to make any change to the scoring
-# announce itself instead of being discovered on the next book.
+# The books themselves are never recorded — only the three numbers each one
+# produces, which is enough to make a change in the scoring announce itself
+# instead of being discovered on the next book. Where such a file lives is
+# the caller's business: this repository keeps one outside the plugin and
+# out of git, because a baseline describes one particular shelf.
 MEDIAN_TOLERANCE = 0.02     # rendering and whitespace drift, not a real change
 KEY_LENGTH = 12             # hex chars of sha256; plenty for a personal shelf
 
@@ -124,7 +126,7 @@ def load_expected(path):
     return out
 
 
-def compare(name, obs, exp):
+def compare(obs, exp):
     drift = []
     if obs["method"] != exp["method"]:
         drift.append(f"method {exp['method']} -> {obs['method']}")
@@ -156,7 +158,7 @@ def match_expected(seen, exp):
         if key not in exp:
             unpinned.append(title)
             continue
-        d = compare(title, obs, exp[key])
+        d = compare(obs, exp[key])
         if d:
             drifted.append((title, d))
     missing = sorted(exp[k]["title"] for k in exp if k not in seen)

@@ -20,15 +20,20 @@ from _util import SCRIPTS
 OPTIONAL_DEPS = {"genanki", "spacy", "wordfreq", "cmudict"}
 
 # The *last* line of an uncaught-exception traceback is always
-# "ExceptionType: message" — nothing else produces this exact shape at the
-# end of stderr. A ModuleNotFoundError there means import machinery gave up
-# before any user code ran, which is categorically different from the bug
-# under test: shadowing never fails to find a module (scripts/select.py is
-# right there on disk) — it finds the wrong one and later trips over a
-# missing attribute (AttributeError, KeyError, TypeError, ...). So matching
-# only "ModuleNotFoundError: No module named 'X'" as the final line cannot
-# swallow a real shadowing failure — that failure is never a
-# ModuleNotFoundError for one of these names in the first place.
+# "ExceptionType: message", and nothing else produces that shape at the end of
+# stderr. A ModuleNotFoundError there means the import machinery gave up before
+# any user code ran.
+#
+# Shadowing a plain module, as scripts/select.py does, never looks like that: the
+# module is found, it is simply the wrong one, and the failure surfaces later as
+# a missing attribute. Shadowing a *package* can raise ModuleNotFoundError —
+# a hypothetical scripts/email.py would make `import email.mime` fail — but that
+# message names a dotted path and carries a trailing clause ("; 'email' is not a
+# package"), so it matches neither the `\w+` group nor the anchored end.
+#
+# The guarantee therefore rests on the pattern's shape rather than on shadowing
+# never producing this exception class, and on the allowlist below holding only
+# names no script in this directory uses. Widen either and re-derive the claim.
 _MODULE_NOT_FOUND = re.compile(r"^ModuleNotFoundError: No module named '(\w+)'$")
 
 
