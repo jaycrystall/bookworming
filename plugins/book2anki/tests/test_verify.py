@@ -89,3 +89,61 @@ class TestBlocking(unittest.TestCase):
         self.assertEqual(verify.blocking(store, edited), [],
                          "an edited card is unverified, not overridden")
         self.assertNotIn(verify.card_hash(edited), store)
+
+
+class TestRenderCard(unittest.TestCase):
+    def test_shows_the_card(self):
+        out = verify.render_card(card())
+        self.assertIn("fret", out)
+        self.assertIn("беспокоиться по мелочам", out)
+
+    def test_withholds_everything_the_checker_must_not_see(self):
+        c = card(Book_Sentence="I've been fretting about it.",
+                 Stat_First="Chapter 12 of 39", _src="ch12/slice-01.py")
+        out = verify.render_card(c)
+        self.assertNotIn("fretting about it", out, "the book quote leaked into a cold read")
+        self.assertNotIn("Chapter 12", out)
+        self.assertNotIn("slice-01", out)
+
+
+class TestParseVerdicts(unittest.TestCase):
+    def test_clean_card(self):
+        self.assertEqual(verify.parse_verdicts("= fret\nok\n"), {"fret": []})
+
+    def test_one_finding(self):
+        got = verify.parse_verdicts(
+            "= fret\nfactual  The register block dates the transitive use to 1900.\n")
+        self.assertEqual(got["fret"][0]["severity"], "factual")
+        self.assertIn("1900", got["fret"][0]["claim"])
+
+    def test_several_cards_and_severities(self):
+        got = verify.parse_verdicts(
+            "= fret\nok\n\n= notion\nquestionable  The synonym list is thin.\n"
+            "stylistic  Definition runs long.\n")
+        self.assertEqual(got["fret"], [])
+        self.assertEqual(len(got["notion"]), 2)
+
+    def test_unknown_severity_is_an_error(self):
+        with self.assertRaises(ValueError):
+            verify.parse_verdicts("= fret\nwrong  no such severity\n")
+
+    def test_finding_without_a_claim_is_an_error(self):
+        with self.assertRaises(ValueError):
+            verify.parse_verdicts("= fret\nfactual\n")
+
+    def test_findings_before_any_headword_are_an_error(self):
+        with self.assertRaises(ValueError):
+            verify.parse_verdicts("factual  orphaned\n")
+
+
+class TestPending(unittest.TestCase):
+    def test_lists_only_unverified_versions(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = card(); c["_src"] = "ch03/slice-01.py"
+            self.assertEqual(len(verify.pending([c], d)), 1)
+            p = verify.store_path(d, "ch03/slice-01")
+            verify.save_store(p, {verify.card_hash(c): {"word": "fret", "findings": [],
+                                                        "override": None}})
+            self.assertEqual(verify.pending([c], d), [])
+            c["Definition_EN"] = "Edited."
+            self.assertEqual(len(verify.pending([c], d)), 1)

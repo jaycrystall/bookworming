@@ -41,8 +41,10 @@ def _load(name):
     return m
 
 
-# Everything build computes. These are exactly the fields cards_from_text.py
-# refuses to let a writer set, which is why they cannot be part of identity.
+# Everything build computes rather than the writer. These fields are filled
+# in (or overwritten) at build time — some rejected from writer input
+# upstream, others simply recomputed by build_apkg.py regardless of what a
+# writer set — so none of them can be part of a card's identity.
 COMPUTED = ("Book_Sentence", "Book_Sentence_2", "Stat_First", "Stat_Freq",
             "Register_Verdict", "Cloze_On", "Cloze_Front", "Cloze_Source")
 
@@ -101,3 +103,157 @@ def blocking(store, card):
     if not rec or rec.get("override"):
         return []
     return [f for f in rec.get("findings", []) if f.get("severity") in BLOCKS]
+
+
+# ------------------------------------------------------------------ cold view
+# What the checker is allowed to see. Not a formatting choice: everything absent
+# here is absent on purpose.
+SHOWN = ("Word", "POS_IPA", "Level", "Definition_EN", "Translation_RU",
+         "Examples", "Collocations", "Word_Family", "Synonyms", "Antonyms",
+         "False_Friends", "Register")
+
+
+def render_card(card):
+    L = [f"= {card['Word'].strip()}"]
+    for f in SHOWN[1:]:
+        val = card.get(f)
+        if isinstance(val, (list, tuple)):
+            val = "\n".join(val)
+        val = (val or "").strip()
+        if not val:
+            continue
+        head, *rest = val.split("\n")
+        L.append(f"{f:<15}{head}")
+        L += [" " * 15 + r for r in rest]
+    return "\n".join(L)
+
+
+def slice_of(card):
+    """The slice a card came from — 'ch03/slice-01' from 'ch03/slice-01.py'."""
+    src = card.get("_src") or ""
+    return re.sub(r"\.py$", "", src)
+
+
+def pending(cards, book_dir):
+    out = []
+    for c in cards:
+        store = load_store(store_path(book_dir, slice_of(c)))
+        if card_hash(c) not in store:
+            out.append(c)
+    return out
+
+
+def parse_verdicts(text):
+    """The checker's reply: '= word', then 'ok' or '<severity>  <claim>' lines."""
+    out, cur = {}, None
+    for n, raw in enumerate(text.splitlines(), 1):
+        line = raw.rstrip()
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if line.startswith("= "):
+            cur = line[2:].strip().lower()
+            out.setdefault(cur, [])
+            continue
+        if cur is None:
+            raise ValueError(f"line {n}: a finding before any '= word'")
+        if line.strip().lower() == "ok":
+            continue
+        sev, _, claim = line.strip().partition(" ")
+        sev, claim = sev.lower(), claim.strip()
+        if sev not in SEVERITIES:
+            raise ValueError(f"line {n}: unknown severity {sev!r}, "
+                             f"expected one of {', '.join(SEVERITIES)}")
+        if not claim:
+            raise ValueError(f"line {n}: {sev} with no claim. Say what is false "
+                             f"and why, or drop the line")
+        out[cur].append({"severity": sev, "claim": claim})
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default="book.toml")
+    ap.add_argument("--emit", nargs="?", const=40, type=int, metavar="N",
+                    help="write up to N unverified cards for a checker")
+    ap.add_argument("--accept", metavar="FILE", help="read a checker's verdicts back")
+    ap.add_argument("--status", action="store_true")
+    ap.add_argument("--override", metavar="WORD")
+    ap.add_argument("--reason", default="")
+    a = ap.parse_args()
+
+    an = _load("analyse")
+    ci = _load("cards_io")
+    cfg = an.load_config(a.config)
+    root = cfg["_dir"]
+    cards = ci.load_cards(os.path.join(root, "cards"))
+    by_word = {c["Word"].strip().lower(): c for c in cards}
+
+    if a.emit:
+        todo = pending(cards, root)[:a.emit]
+        if not todo:
+            print("nothing to verify — every card has a verdict for its current text",
+                  file=sys.stderr)
+            return 0
+        out = os.path.join(root, "verify", "pending.cards")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "w", encoding="utf-8") as fh:
+            fh.write("# Each block is one finished card, shown cold. Reply with\n"
+                     "#   = <word>\n#   ok\n# or one line per finding:\n"
+                     "#   factual|questionable|stylistic  <what is wrong, and why>\n\n")
+            fh.write("\n\n".join(render_card(c) for c in todo) + "\n")
+        print(f"{len(todo)} card(s) -> {out}", file=sys.stderr)
+        return 0
+
+    if a.accept:
+        with open(a.accept, encoding="utf-8") as fh:
+            verdicts = parse_verdicts(fh.read())
+        unknown = [w for w in verdicts if w not in by_word]
+        if unknown:
+            sys.exit(f"not cards in this book: {', '.join(sorted(unknown)[:5])}")
+        touched = {}
+        for word, findings in verdicts.items():
+            c = by_word[word]
+            p = store_path(root, slice_of(c))
+            store = touched.setdefault(p, load_store(p))
+            store[card_hash(c)] = {"word": c["Word"], "findings": findings,
+                                   "override": None}
+        for p, store in touched.items():
+            save_store(p, store)
+        blocked = sum(1 for w, f in verdicts.items()
+                      if any(x["severity"] in BLOCKS for x in f))
+        print(f"{len(verdicts)} verdict(s) recorded in {len(touched)} file(s); "
+              f"{blocked} card(s) now block the build", file=sys.stderr)
+        return 0
+
+    if a.override:
+        w = a.override.strip().lower()
+        if w not in by_word:
+            sys.exit(f"no card for {a.override!r}")
+        if not a.reason.strip():
+            sys.exit("--override needs --reason: why the finding is wrong")
+        c = by_word[w]
+        p = store_path(root, slice_of(c))
+        store = load_store(p)
+        rec = store.get(card_hash(c))
+        if not rec:
+            sys.exit(f"{w} has no verdict for its current text — verify it first")
+        rec["override"] = {"reason": a.reason.strip()}
+        save_store(p, store)
+        print(f"{w}: findings overridden. This lapses if the card is edited.",
+              file=sys.stderr)
+        return 0
+
+    # --status, and the default
+    unver = pending(cards, root)
+    blocked = [c for c in cards
+               if blocking(load_store(store_path(root, slice_of(c))), c)]
+    print(f"{len(cards)} card(s): {len(cards) - len(unver)} verified, "
+          f"{len(unver)} not yet, {len(blocked)} blocking the build")
+    for c in blocked[:20]:
+        for f in blocking(load_store(store_path(root, slice_of(c))), c):
+            print(f"  {c['Word']}: {f['claim']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
