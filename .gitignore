@@ -10,3 +10,8 @@ __pycache__/
 # is meaningless against any other, so it is kept locally rather than committed.
 # See dev/README.md.
 dev/expected.tsv
+
+# Running notes from working through a book with the plugin — raw observations,
+# kept while the run is in progress. What survives the triage belongs in
+# ROADMAP.md; the notes themselves do not.
+dev/flashcarding.md
