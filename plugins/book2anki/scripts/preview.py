@@ -56,7 +56,7 @@ def main_card(r, flat=False):
     if q1 or q2 or r.get("Book_Ref"):
         body = "".join(f"<p>{q}</p>" for q in (q1, q2) if q)
         p.append(f'<div class="lab">from the book</div><div class="book">{body}'
-                 f'<div class="ref">{r["Book_Ref"]}</div></div>')
+                 f'<div class="ref">{r.get("Book_Ref", "")}</div></div>')
     p.append(f'<div class="lab">in the wild</div>{b.bullets(r["Examples"])}')
 
     tail = []

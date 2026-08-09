@@ -104,8 +104,17 @@ def emit(cfg, n, out_path, check_quotes=True):
         book = bs.load(cfg["book"]["epub"], cfg)
         lo, hi = cfg["quotes"]["min_words"], cfg["quotes"]["max_words"]
         want = int(cfg["quotes"]["count"])
+        ahead = int(cfg["quotes"].get("look_ahead", 0))
+        # The units must be restricted, not merely hinted. `pick`'s hints only
+        # break ties, so passing the whole book answers "is this word quotable
+        # anywhere", while the build may only quote the chapter of first
+        # appearance. That gap read as 1 word without a quote where `process`
+        # then found 9, and it is widest on a first batch drawn from a short
+        # opening chapter.
         for r in batch:
-            got = fq.pick(book.units, r["word"], [r["first"]], lo, hi, want=want)
+            limit = (r["first"] or 0) + ahead
+            got = fq.pick([u for u in book.units if u.index <= limit],
+                          r["word"], [r["first"]], lo, hi, want=want)
             quotes[r["word"]] = len(got)
 
     pre = len(struck)
@@ -122,7 +131,13 @@ def emit(cfg, n, out_path, check_quotes=True):
         q = quotes.get(r["word"])
         qs = "quote:none" if q == 0 else ("quote:one" if q == 1 else "quote:ok")
         note = ("  # " + " ".join(r["flags"])) if r["flags"] else ""
-        if not r["listed"] and not r["phrasal"]:
+        # A phrasal verb's level is neither looked up nor estimated — no
+        # bundled wordlist carries phrasal verbs, so it is whatever
+        # `[phrasal] level` says. Saying so is the difference between a
+        # reader trusting the C1 on `pick up` and questioning it.
+        if r["phrasal"]:
+            note += (" " if note else "  # ") + "level-assumed"
+        elif not r["listed"]:
             note += (" " if note else "  # ") + "level-estimated"
         lines.append(f"{r.get('mark', '+')} {r['word']:<20} "
                      f"{POSABBR.get(r['pos'], r['pos']):<4} "
@@ -148,9 +163,14 @@ def emit(cfg, n, out_path, check_quotes=True):
     open(out_path, "w", encoding="utf-8").write("\n".join(lines) + "\n")
 
     flagged = sum(1 for r in batch if r["flags"])
+    # Counted and named separately because the file annotates both in the same
+    # column: reporting only `flagged` sent a reader looking for seven marked
+    # lines and finding sixteen.
+    unlisted = sum(1 for r in proposed if r["phrasal"] or not r["listed"])
     noq = sum(1 for v in quotes.values() if v == 0)
     print(f"{len(proposed)} proposed + {pre} pre-struck -> {out_path}", file=sys.stderr)
-    print(f"  {flagged} carry a flag, {noq} without a usable quote", file=sys.stderr)
+    print(f"  {flagged} carry a flag, {unlisted} with a level no wordlist confirms, "
+          f"{noq} without a usable quote in their own chapter", file=sys.stderr)
     print(f"  {len(pool) - len(batch)} left in the pool", file=sys.stderr)
     return out_path
 

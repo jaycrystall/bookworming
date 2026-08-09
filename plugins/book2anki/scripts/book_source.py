@@ -89,7 +89,7 @@ MATTER_TERMS = (
     "title page", "half title", "cover", "imprint", "front matter",
     "back matter", "credits", "permissions", "bibliograph", "further reading",
     "author's note", "translator's note", "endnotes", "footnotes", "notes",
-    "references", "foreword", "epigraph", "errata", "list of figures",
+    "references", "foreword", "preface", "epigraph", "errata", "list of figures",
     "list of tables", "glossary of", "praise",
 )
 

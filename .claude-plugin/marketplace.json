@@ -12,7 +12,7 @@
       "name": "book2anki",
       "source": "./plugins/book2anki",
       "description": "Turn an English book you are reading into a graded Anki vocabulary deck with Russian translations: profile the EPUB for CEFR-levelled words, vet the list, write rich cards, compile the .apkg.",
-      "version": "2.1.1",
+      "version": "3.0.0",
       "author": {
         "name": "Jenya Moskalev",
         "url": "https://github.com/jaycrystall"

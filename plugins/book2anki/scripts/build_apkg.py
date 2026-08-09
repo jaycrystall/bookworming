@@ -200,7 +200,12 @@ def mark(sentence, word):
 
 def verdict(register):
     """Leading verdict of the Register field -> a coloured chip next to the level."""
-    head = re.split(r"\s+\u2014\s+|\s+--\s+", (register or "").strip(), maxsplit=1)[0]
+    # writing-standards.md asks for " \u2014 ", but three independent writers on one
+    # book produced a mix of that, " -- " and " - ", and the penalty for the
+    # plain hyphen was silent: no split, so the whole sentence became the key,
+    # the lookup missed and 57 of 92 cards lost their chip. The verdict words
+    # are still what is checked; only the dash is forgiven.
+    head = re.split(r"\s+[\u2013\u2014-]+\s+", (register or "").strip(), maxsplit=1)[0]
     key = head.lower().rstrip(".")
     cls = {"safe to use": "", "use with care": " care",
            "recognition only": " recog", "mixed": " care"}.get(key)

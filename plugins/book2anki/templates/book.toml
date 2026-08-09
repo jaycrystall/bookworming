@@ -79,3 +79,9 @@ tags   = ["trap::"]        # ...plus anything carrying these tags
 [phrasal]
 enabled         = true
 min_occurrences = 2
+# Neither bundled wordlist carries phrasal verbs, so this level is an
+# assumption and the vetting file marks every phrasal `level-assumed` to say
+# so. C1 suits the non-compositional ones and is wrong for the frequent ones
+# (find out, pick up, look up). It also feeds [cloze] levels, so at C1 every
+# phrasal earns a gap card as well.
+level           = "C1"

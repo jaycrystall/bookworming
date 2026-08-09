@@ -53,8 +53,14 @@ DEFAULTS = {
     "filters": {"auto_drop_ratio": 300.0, "review_ratio": 25.0,
                 "min_length": 3, "drop_words": [], "keep_words": [],
                 "common_cap": 2000},
-    "quotes":  {"min_words": 9, "max_words": 26, "count": 1},
-    "phrasal": {"enabled": True, "min_occurrences": 2},
+    "quotes":  {"min_words": 9, "max_words": 26, "count": 1, "look_ahead": 0},
+    # `level` is an assumption, not a lookup: neither bundled wordlist carries
+    # phrasal verbs, so nothing can confirm or refute it. C1 is kept as the
+    # default because a non-compositional phrasal usually is advanced, but it
+    # is wrong for the frequent ones — find out, pick up, look up — and it
+    # feeds `[cloze] levels`, so at C1 every phrasal also earns a gap card.
+    # Lower it when the reader is not served by that.
+    "phrasal": {"enabled": True, "min_occurrences": 2, "level": "C1"},
 }
 
 
@@ -203,7 +209,7 @@ def analyse(cfg):
         else:
             listed_level = pos_level or low_level
         if is_phrasal:
-            level = "C1"
+            level = cfg["phrasal"]["level"]
         elif rare_sense:
             level = "B2"
         elif listed_level:
