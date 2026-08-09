@@ -13,7 +13,7 @@ the source ever containing the book.
 
 Needs genanki. Everything else is stdlib.
 """
-import argparse, glob, importlib.util, os, re, sys
+import argparse, importlib.util, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

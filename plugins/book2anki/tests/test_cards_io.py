@@ -46,6 +46,14 @@ class TestLoadCards(unittest.TestCase):
             self.assertEqual(len(got), 1)
             self.assertEqual(got[0]["Definition_EN"], "first")
 
+    def test_skips_modules_that_call_exit(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_module(d, "good.py", 'CARDS = [dict(Word="hello", Definition_EN="greeting")]\n')
+            write_module(d, "bad.py", 'import sys; sys.exit(1)\n')
+            got = ci.load_cards(d)
+            self.assertEqual(len(got), 1)
+            self.assertEqual(got[0]["Word"], "hello")
+
 
 class TestStdlibOnly(unittest.TestCase):
     def test_importing_it_does_not_pull_in_genanki(self):
