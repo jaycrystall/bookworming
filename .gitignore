@@ -10,3 +10,9 @@ __pycache__/
 # is meaningless against any other, so it is kept locally rather than committed.
 # See dev/README.md.
 dev/expected.tsv
+
+# Work logs: long, session-specific, and valuable because they are written
+# freely. What survives from one belongs in dev/issues.md or a commit message.
+# dev/issues.md and dev/README.md are committed and must stay so.
+dev/flashcarding.md
+dev/agent-postmortem.md
